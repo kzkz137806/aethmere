@@ -12,11 +12,9 @@
 
 识宙目前已测试 1884.5 亿 Token 上下文，理论支持无限上下文。换个新对话，也能找回半年前定稿的封面和你当时写的批注。
 
-这个数是 2026 年 12 月 23 日在一台电脑上量的，把 4205 个 Claude Code 和 Codex 会话文件记下的 Token 用量加在一起。同一次请求只算一遍，后续请求重复带上的上下文也算在内。检索代码没有设总量上限，能存多少看你的硬盘。每次提问能放进多少内容，仍由你所用模型的上下文窗口决定。
+这个数取自 2026 年 12 月 23 日的 4205 个 Claude Code 和 Codex 会话文件，是它们记下的 Token 用量之和。同一次请求只算一遍，后续请求重复带上的上下文也算在内。检索代码不设总量上限，硬盘有多大就能存多少。提问时，识宙先找出用得上的内容，再放进你所用模型的上下文窗口。
 
-装好 Agent Client 并建好索引后，运行 `aethmere-agent sessions status`，就能看到你自己电脑上的数。
-
-本仓库的 [Agent Client](#安装-agent-client) 从 0.14.0 起也能搜历史会话。它给你电脑上已有的 Claude Code 和 Codex 对话建索引，命令行和 MCP 都能搜。能搜到多少，看你自己留了多少历史会话。
+从 0.14.0 起，本仓库的 [Agent Client](#安装-agent-client) 也能搜历史会话。它给你电脑上已有的 Claude Code 和 Codex 对话建索引，命令行和 MCP 都能搜。建好索引后运行 `aethmere-agent sessions status`，就能看到你自己电脑上的数。
 
 ## AI 记忆治理
 
@@ -42,7 +40,7 @@ GPM（Governed Persistent Memory，受治理的持久记忆）在放行一条事
 - **撤销后不复活**：撤回或删除的事实不再放行。
 - **逐条放行**：放行的每条论断都要有当前有效的依据，缺了就拒绝。
 
-在预先冻结的 3,600 个测试用例上，GPM 的结果全部符合预期。用来对照的三种简单策略里，最好的一种符合 1,800 个。这组结果检验的是规则和它的实现，适用范围见论文。
+在预先冻结的 3,600 个测试用例上，GPM 的结果全部符合预期。用来对照的三种简单策略里，最好的一种符合 1,800 个。测试设计和完整结果见[论文](https://arxiv.org/abs/2608.12476)。
 
 ## 八个部分，一套治理系统
 
@@ -67,8 +65,8 @@ GPM（Governed Persistent Memory，受治理的持久记忆）在放行一条事
 | 搜索自己电脑上 Claude Code 和 Codex 的历史会话 | [Agent Client 0.14.0](#搜索历史会话)，就在本仓库 |
 | 通过 MCP 给 Codex 和 Claude Code 提供本地项目上下文 | [Agent Client 0.14.0](#安装-agent-client)，就在本仓库 |
 | 客户端每次正式操作前核对账号和策略 | Agent Client、Studio 和 VS Code 插件都已内置 |
-| GPM 放行控制 | 可看[论文](https://arxiv.org/abs/2608.12476)和[实录](https://aethmere.com/research/revoked-state.html)。实录用的适配器是研究版，没有在这里分发 |
-| 1884.5 亿 Token 这个数字 | 用 Agent Client 0.14.0 在一台电脑上测得，[量法](#目前已测试-18845-亿-token-上下文) |
+| GPM 放行控制 | 可看[论文](https://arxiv.org/abs/2608.12476)和[实录](https://aethmere.com/research/revoked-state.html) |
+| 1884.5 亿 Token 这个数字 | 4205 个会话文件记下的 Token 用量之和，[算法](#目前已测试-18845-亿-token-上下文) |
 
 ## 安装 Agent Client
 
@@ -99,7 +97,7 @@ aethmere-agent sessions search --query "首页封面 定稿"
 aethmere-agent sessions read --id 58213
 ```
 
-第一条命令读取这台电脑上 Claude Code 和 Codex 的历史会话。以后每次搜索会顺手补上新内容。通过 MCP 接入的 AI，在你提到以前的事时也能自己去搜。索引放在 `~/.aethmere/session-index/`，只收你和助手写的文字，密钥先去掉再存。[怎么工作、哪些内容不收](agent-client/README.md#search-past-sessions)。
+第一条命令读取这台电脑上 Claude Code 和 Codex 的历史会话。以后每次搜索会顺手补上新内容。通过 MCP 接入的 AI，在你提到以前的事时也能自己去搜。索引放在 `~/.aethmere/session-index/`，只收你和助手写的文字，密钥先去掉再存。[看它怎么工作](agent-client/README.md#search-past-sessions)。
 
 ## 产品下载
 

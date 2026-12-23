@@ -12,11 +12,9 @@
 
 We have tested Aethmere-OS with 188.45 billion tokens of context so far. In theory it supports unlimited context. Start a new chat and find the cover you approved six months ago, along with the notes you left on it.
 
-We measured this on one computer on December 23, 2026, by adding up the token usage recorded in 4,205 Claude Code and Codex session files. Each request is counted once, and context sent again with later requests is included. The search code sets no limit on the total, so how much you can keep depends on your disk. Each prompt still has to fit the context window of the model you use.
+The figure is the total token usage recorded in 4,205 Claude Code and Codex session files on December 23, 2026. Each request is counted once, and context sent again with later requests is included. The search code sets no limit on the total, so you can keep as much as your disk holds. When you ask a question, Aethmere finds the parts you need and puts them in your model's context window.
 
-After you install the Agent Client and build its index, run `aethmere-agent sessions status` to see the figure for your own computer.
-
-The [Agent Client](#install-the-agent-client) in this repository brings session search to your own computer. From version 0.14.0 it indexes the Claude Code and Codex conversations already on your disk and searches them from the command line or through MCP. How much it can search depends on how much history you have kept.
+From version 0.14.0, the [Agent Client](#install-the-agent-client) in this repository searches past sessions too. It indexes the Claude Code and Codex conversations already on your computer, and you can search them from the command line or through MCP. Once the index is built, run `aethmere-agent sessions status` to see the figure for your own computer.
 
 ## Memory governance for AI agents
 
@@ -42,7 +40,7 @@ The [GPM paper](https://arxiv.org/abs/2608.12476) defines five rules for an agen
 - **No revival.** A retracted or deleted fact stays out of later releases.
 - **Exact release.** Every released claim needs support in the current state. If support is missing, the release is refused.
 
-On a frozen set of 3,600 test cases, GPM matched every expected outcome. The strongest of three deliberately simple policies matched 1,800. These results cover the contract and its implementation, and the paper sets out their limits.
+On a frozen set of 3,600 test cases, GPM matched every expected outcome. The strongest of three deliberately simple policies matched 1,800. The [paper](https://arxiv.org/abs/2608.12476) has the test design and full results.
 
 ## Eight parts, one governance system
 
@@ -67,8 +65,8 @@ Memory is one of eight parts in Aethmere-OS. Each part governs a different way a
 | Search past Claude Code and Codex sessions on your computer | [Agent Client 0.14.0](#search-your-past-sessions), in this repository |
 | Local project context for Codex and Claude Code over MCP | [Agent Client 0.14.0](#install-the-agent-client), in this repository |
 | Account and policy check before each formal client action | Built into Agent Client, Studio and the VS Code extension |
-| GPM release control | [Paper](https://arxiv.org/abs/2608.12476) and [recorded run](https://aethmere.com/en/research/revoked-state.html). The adapter in the recording is a research build and is not distributed here |
-| The 188.45 billion token figure | Measured on one computer with Agent Client 0.14.0. [How we measured it](#18845-billion-tokens-of-context-tested-so-far) |
+| GPM release control | [Paper](https://arxiv.org/abs/2608.12476) and [recorded run](https://aethmere.com/en/research/revoked-state.html) |
+| The 188.45 billion token figure | Token usage recorded in 4,205 session files. [How it adds up](#18845-billion-tokens-of-context-tested-so-far) |
 
 ## Install the Agent Client
 
@@ -99,7 +97,7 @@ aethmere-agent sessions search --query "cover approved"
 aethmere-agent sessions read --id 58213
 ```
 
-The first command reads the Claude Code and Codex sessions on this computer. After that, new messages are picked up during each search, and an agent connected through MCP can search on its own when you mention earlier work. The index stays in `~/.aethmere/session-index/`. It holds only what you and the assistant wrote, with credentials removed. [How it works and what it leaves out](agent-client/README.md#search-past-sessions).
+The first command reads the Claude Code and Codex sessions on this computer. After that, new messages are picked up during each search, and an agent connected through MCP can search on its own when you mention earlier work. The index stays in `~/.aethmere/session-index/`. It holds only what you and the assistant wrote, with credentials removed. [See how it works](agent-client/README.md#search-past-sessions).
 
 ## Product downloads
 

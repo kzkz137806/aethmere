@@ -7,7 +7,6 @@
 - Deleting a session file removes it from results on the next search. `aethmere-agent sessions clear --yes` deletes the whole index without needing a connection.
 - Session search needs Node.js 22.13 or later. Every other command still runs on Node.js 20.
 - Failure records now also remove AWS, Slack, GitLab, npm, Google and Stripe credentials, JSON Web Tokens, and passwords written after Chinese labels.
-- Version 0.13.0 was not released.
 
 ## Agent Client 0.12.1 — 2026-10-11
 
