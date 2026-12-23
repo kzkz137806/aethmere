@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { connectClients } from "../lib/connect.mjs";
 import { runMcpServer } from "../lib/mcp-server.mjs";
 import { runFailureCommand } from "../lib/failure-cli.mjs";
+import { runSessionsCommand } from "../lib/session-cli.mjs";
 import {
   checkGovernanceConnection,
   runGovernedCapability,
@@ -77,6 +78,11 @@ function help() {
   console.log("  aethmere-agent mcp [--root .]");
   console.log("  aethmere-agent failure hooks --task TASK [--scope file1,file2] [--root .]");
   console.log("  aethmere-agent failure resume --task TASK [--root .] --json");
+  console.log("  aethmere-agent sessions index");
+  console.log("  aethmere-agent sessions search --query TEXT [--project TEXT] [--host claude|codex] [--role user|assistant] [--since DATE] [--until DATE] [--limit 8]");
+  console.log("  aethmere-agent sessions read --id ID [--before 2] [--after 4] [--from 0]");
+  console.log("  aethmere-agent sessions status");
+  console.log("  aethmere-agent sessions clear --yes");
   console.log("");
   console.log("Formal capabilities require an authenticated live connection to app.aethmere.com.");
   console.log("Governance event bodies contain closed result metadata, never context text, prompts, paths or tokens.");
@@ -221,6 +227,8 @@ try {
     console.log("Aethmere Agent Client " + packageJson.version);
   } else if (command === "failure") {
     print(await runFailureCommand({ args, root: rootFrom(args), bin: process.argv[1] }), true);
+  } else if (command === "sessions") {
+    await runSessionsCommand({ args, asJson, option, flag, governed });
   } else if (command === "login") {
     const login = await loginWithDeviceCode(option(args, "code"));
     if (asJson) print({ schema: "aethmere.device-login.v1", ok: true, ...login }, true);
@@ -308,6 +316,6 @@ try {
   }
 } catch (error) {
   if (asJson) console.log(JSON.stringify({ ok: false, code: error.code || "", error: error.message }, null, 2));
-  else console.error("Aethmere Agent Client: " + error.message);
+  else console.error("Aethmere Agent Client: " + (String(error.code).startsWith("SESSION_") ? error.code + "\n" : "") + error.message);
   process.exitCode = 1;
 }

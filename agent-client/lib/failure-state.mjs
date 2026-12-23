@@ -16,17 +16,24 @@ const taskId = (value) => {
 
 // Excerpts are private observations, never execution policy or authorization.
 // Credentials must not become a second persistence surface.
-export function failureExcerpt(value, limit = 1800) {
+export function redactSecrets(value) {
   return String(value ?? "")
     .replace(/AETHMERE_CHECKPOINT_JSON:/gu, "[checkpoint marker redacted]")
     .replace(/\b((?:Bearer|Basic)\s+)[^\s"',;]+/giu, "$1[redacted]")
     .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/gu, "[private key redacted]")
     .replace(/(https?:\/\/)[^\s/@]+:[^\s/@]+@/giu, "$1[redacted]@")
     .replace(/^(\s*(?:Cookie|Set-Cookie):\s*)[^\r\n]+/gimu, "$1[redacted]")
-    .replace(/\b(?:aet_dev_|sk-|ghp_|github_pat_)[A-Za-z0-9_-]{12,}/gu, "[redacted]")
+    .replace(/\b(?:aet_dev_|sk-|[sr]k_(?:live|test)_|gh[oprsu]_|github_pat_|glpat-|npm_|xox[abeoprs]-|AIza)[A-Za-z0-9_-]{12,}/gu, "[redacted]")
+    .replace(/\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/gu, "[redacted]")
+    .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/gu, "[redacted]")
+    .replace(/((?:密码|口令|密钥|令牌)\s*(?:是|为|[:：=])\s*)[\x21-\x7e]{4,}/gu, "$1[redacted]")
     .replace(/((?:api[_-]?key|(?:access[_-]?)?token|password|secret|authorization)["']?\s*[:=]\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s"',;}]+)/giu, "$1[redacted]")
     .replace(/((?:--)(?:api[_-]?key|access[_-]?token|token|password|secret|authorization)\s+)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s"',;}]+)/giu, "$1[redacted]")
-    .replace(/\u0000/gu, "").slice(-limit);
+    .replace(/\u0000/gu, "");
+}
+
+export function failureExcerpt(value, limit = 1800) {
+  return redactSecrets(value).slice(-limit);
 }
 
 function safeDirectory(rootArg, segments, create = false) {

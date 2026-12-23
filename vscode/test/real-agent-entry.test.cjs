@@ -47,7 +47,7 @@ test("independent VS Code governance nests the packaged real Agent READY add/get
   const packageRoot = packAgent(path.join(repository, "agent-client"), directory);
   const manifest = JSON.parse(fs.readFileSync(path.join(packageRoot, "package.json"), "utf8"));
   assert.equal(manifest.name, "aethmere-agent");
-  assert.equal(manifest.version, "0.12.0");
+  assert.equal(manifest.version, require("../../agent-client/package.json").version);
   const entry = path.join(packageRoot, manifest.bin["aethmere-agent"]);
   assert.equal(fs.statSync(entry).isFile(), true);
 

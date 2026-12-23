@@ -4,7 +4,7 @@
 
 **`aethmere-agent` 才是产品 CLI**：它在项目中保存你明确选择的上下文，并通过 MCP 接给 Codex 或 Claude Code。另一个 `aethmere` 命令只是可选的公开评测复核工具，不提供项目记忆或 MCP 接入。
 
-需要 Node.js 20 或更高版本。
+需要 Node.js 20 或更高版本。搜索历史会话要 22.13 以上。
 
 ### 1. 检查 Node.js
 
@@ -18,11 +18,11 @@ npm --version
 ### 2. 安装 Agent Client
 
 ```bash
-npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.12.1.tgz
+npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.14.0.tgz
 aethmere-agent --version
 ```
 
-看到 `Aethmere Agent Client 0.12.1` 就表示安装成功。
+看到 `Aethmere Agent Client 0.14.0` 就表示安装成功。
 
 ### 3. 连接 Aethmere 账号
 
@@ -58,9 +58,23 @@ aethmere-agent connect --client all
 - `aethmere_context_list`：列出本地上下文 ID 和标题；
 - `aethmere_context_get`：按精确 ID 读取一条上下文；
 - `aethmere_evidence_check`：检查引用的上下文 ID 是否存在；
-- `aethmere_status`：查看本地连接状态。
+- `aethmere_status`：查看本地连接状态；
+- `aethmere_session_search`：搜索历史会话，要先做完第 6 步；
+- `aethmere_session_read`：查看搜到的那条消息的前后文。
 
 `--check` 只显示将要修改的配置；确认无误后，再运行不带 `--check` 的命令。连接命令会为现有配置保留备份。
+
+### 6. 搜索以前的会话
+
+```bash
+aethmere-agent sessions index
+aethmere-agent sessions search --query "首页封面 定稿"
+aethmere-agent sessions read --id 58213
+```
+
+`sessions index` 读取这台电脑上 Claude Code 和 Codex 的历史会话，历史多的话要几分钟。中途停掉再运行，会从停下的地方接着读。以后每次搜索会顺手补上新内容。`read` 后面的编号换成搜索结果里的编号。
+
+没运行过 `sessions index`，历史会话不会被读。索引放在 `~/.aethmere/session-index/`，不上传，只收你和助手写的文字，常见格式的密钥先去掉再存。原会话删掉后，下次搜索就搜不到了。想把索引全部删掉，运行 `aethmere-agent sessions clear --yes`，原会话不受影响。
 
 ## Windows 桌面端（可选）
 
@@ -81,7 +95,7 @@ Studio 可以选择项目、创建和勾选本地上下文。若本机已启动 
 code --install-extension aethmere-vscode-0.12.0.vsix
 ```
 
-插件可以把编辑器里选中的文字保存为本地上下文，并显示当前项目已有的条目。插件先以自身 0.12.0 版本完成在线治理，再通过已安装的官方 Agent Client 0.12.1 执行上下文操作；任一层失败都不会继续读取选区或调用正式 Agent 能力。
+插件可以把编辑器里选中的文字保存为本地上下文，并显示当前项目已有的条目。插件先以自身 0.12.0 版本完成在线治理，再通过已安装的官方 Agent Client 执行上下文操作；任一层失败都不会继续读取选区或调用正式 Agent 能力。
 
 ## 可选：核验公开评测和发行文件
 

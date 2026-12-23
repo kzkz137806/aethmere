@@ -2,17 +2,21 @@
 
 [English](README.md) | **简体中文**
 
-**跨会话累计可检索 2100 亿 Token。记忆一旦撤销，AI 的回答里就不该再出现它。**
+**目前已测试 1884.5 亿 Token 上下文，理论支持无限上下文。记忆一旦撤销，AI 的回答里就不该再出现它。**
 
 [![来源撤销了事实 A，新会话再查 A 时被拒绝，仍然有效的事实 B 照常返回](https://aethmere.com/og-governance.png)](https://aethmere.com/research/revoked-state.html)
 
 [官网](https://aethmere.com/) · [看演示](https://aethmere.com/research/revoked-state.html) · [读论文](https://arxiv.org/abs/2608.12476) · [安装](#安装-agent-client) · [下载](https://github.com/kzkz137806/aethmere/releases)
 
-## 跨会话检索 2100 亿 Token
+## 目前已测试 1884.5 亿 Token 上下文
 
-项目实测，识宙跨会话累计可检索 2100 亿 Token 的历史对话。换个新对话，也能找回半年前定稿的封面和你当时写的批注。
+识宙目前已测试 1884.5 亿 Token 上下文，理论支持无限上下文。换个新对话，也能找回半年前定稿的封面和你当时写的批注。
 
-2100 亿是我们对识宙完整系统的实测，统计的是历次会话累计能检索的总量。每次提问能放进多少内容，仍由你所用模型的上下文窗口决定。本仓库提供的 Agent Client 是单独的小工具，把你选择保存的项目上下文放在本机文件里。
+这个数是 2026 年 12 月 23 日在一台电脑上量的，把 4205 个 Claude Code 和 Codex 会话文件记下的 Token 用量加在一起。同一次请求只算一遍，后续请求重复带上的上下文也算在内。检索代码没有设总量上限，能存多少看你的硬盘。每次提问能放进多少内容，仍由你所用模型的上下文窗口决定。
+
+装好 Agent Client 并建好索引后，运行 `aethmere-agent sessions status`，就能看到你自己电脑上的数。
+
+本仓库的 [Agent Client](#安装-agent-client) 从 0.14.0 起也能搜历史会话。它给你电脑上已有的 Claude Code 和 Codex 对话建索引，命令行和 MCP 都能搜。能搜到多少，看你自己留了多少历史会话。
 
 ## AI 记忆治理
 
@@ -60,17 +64,18 @@ GPM（Governed Persistent Memory，受治理的持久记忆）在放行一条事
 | 能力 | 状态 |
 |---|---|
 | 完整的八部分治理系统 | 在识宙系统内运行，服务端代码不公开 |
-| 通过 MCP 给 Codex 和 Claude Code 提供本地项目上下文 | [Agent Client 0.12.1](#安装-agent-client)，就在本仓库 |
+| 搜索自己电脑上 Claude Code 和 Codex 的历史会话 | [Agent Client 0.14.0](#搜索历史会话)，就在本仓库 |
+| 通过 MCP 给 Codex 和 Claude Code 提供本地项目上下文 | [Agent Client 0.14.0](#安装-agent-client)，就在本仓库 |
 | 客户端每次正式操作前核对账号和策略 | Agent Client、Studio 和 VS Code 插件都已内置 |
 | GPM 放行控制 | 可看[论文](https://arxiv.org/abs/2608.12476)和[实录](https://aethmere.com/research/revoked-state.html)。实录用的适配器是研究版，没有在这里分发 |
-| 检索 2100 亿 Token | 在识宙完整系统上测得，下面的下载包不含这项能力 |
+| 1884.5 亿 Token 这个数字 | 用 Agent Client 0.14.0 在一台电脑上测得，[量法](#目前已测试-18845-亿-token-上下文) |
 
 ## 安装 Agent Client
 
-需要 Node.js 20 或更高版本，以及一个识宙账号。先[注册账号](https://app.aethmere.com/apply)，在你的上下文空间里选择连接电脑，再用页面给出的一次性连接码替换 `CODE`。
+需要 Node.js 20 或更高版本（搜索历史会话要 22.13 以上），以及一个识宙账号。先[注册账号](https://app.aethmere.com/apply)，在你的上下文空间里选择连接电脑，再用页面给出的一次性连接码替换 `CODE`。
 
 ```bash
-npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.12.1.tgz
+npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.14.0.tgz
 aethmere-agent --version
 aethmere-agent login --code CODE
 cd your-project
@@ -86,11 +91,21 @@ aethmere-agent connect --client all
 
 重启 Codex 或 Claude Code 后，AI 就能通过 MCP 列出和读取当前项目里保存的上下文。内容放在项目目录下的 `.aethmere/context.json`，项目文件不必上传。完整步骤见[五分钟快速开始](QUICKSTART.md)。
 
+### 搜索历史会话
+
+```bash
+aethmere-agent sessions index
+aethmere-agent sessions search --query "首页封面 定稿"
+aethmere-agent sessions read --id 58213
+```
+
+第一条命令读取这台电脑上 Claude Code 和 Codex 的历史会话。以后每次搜索会顺手补上新内容。通过 MCP 接入的 AI，在你提到以前的事时也能自己去搜。索引放在 `~/.aethmere/session-index/`，只收你和助手写的文字，密钥先去掉再存。[怎么工作、哪些内容不收](agent-client/README.md#search-past-sessions)。
+
 ## 产品下载
 
 | 下载 | 用途 | 安装 |
 |---|---|---|
-| **Aethmere Agent Client 0.12.1（`aethmere-agent`）** | 保存本地项目上下文，并通过 MCP 接入 Codex 或 Claude Code | `npm install -g https://aethmere.com/downloads/aethmere-agent-client-0.12.1.tgz` |
+| **Aethmere Agent Client 0.14.0（`aethmere-agent`）** | 搜索历史会话，保存本地项目上下文，并通过 MCP 接入 Codex 或 Claude Code | `npm install -g https://aethmere.com/downloads/aethmere-agent-client-0.14.0.tgz` |
 | **Aethmere Studio 0.12.0（Windows x64）** | 可选的可视化上下文管理 + 本机 Ollama 对话 | 下载 [`aethmere-studio-0.12.0-windows-x64.zip`](https://github.com/kzkz137806/aethmere/releases/download/v0.12.0/aethmere-studio-0.12.0-windows-x64.zip) |
 | **VS Code 插件 0.12.0** | 通过 Agent Client 保存选中文字、查看本地上下文 | 下载 [`aethmere-vscode-0.12.0.vsix`](https://github.com/kzkz137806/aethmere/releases/download/v0.12.0/aethmere-vscode-0.12.0.vsix) |
 

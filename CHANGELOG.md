@@ -1,5 +1,14 @@
 # Changelog
 
+## Agent Client 0.14.0 — 2026-12-23
+
+- Added search across past Claude Code and Codex sessions on the same computer. Run `aethmere-agent sessions index` once, then search from the command line or let the agent use the new `aethmere_session_search` and `aethmere_session_read` MCP tools.
+- The index holds only what people and assistants wrote. Tool output, injected reminders and compaction summaries are left out, credentials are removed before storage, and nothing is uploaded. History is not read until you build the index yourself.
+- Deleting a session file removes it from results on the next search. `aethmere-agent sessions clear --yes` deletes the whole index without needing a connection.
+- Session search needs Node.js 22.13 or later. Every other command still runs on Node.js 20.
+- Failure records now also remove AWS, Slack, GitLab, npm, Google and Stripe credentials, JSON Web Tokens, and passwords written after Chinese labels.
+- Version 0.13.0 was not released.
+
 ## Agent Client 0.12.1 — 2026-10-11
 
 - Added opt-in, task-bound local failure records containing the input, observed result and next check. SessionStart can resume the same diagnosis in a new process without rerunning the failed command. Changed, expired or incomplete conditions require a new check.

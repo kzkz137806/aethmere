@@ -2,17 +2,21 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**Search 210 billion tokens of history across sessions. Keep withdrawn memories out of AI answers.**
+**Tested with 188.45 billion tokens of context so far, unlimited in theory. Keep withdrawn memories out of AI answers.**
 
 [![A source revokes fact A. A new session asks for it and the release is denied, while valid fact B still goes through.](https://aethmere.com/og-governance.png)](https://aethmere.com/en/research/revoked-state.html)
 
 [Website](https://aethmere.com/en/) · [Watch the demo](https://aethmere.com/en/research/revoked-state.html) · [Read the paper](https://arxiv.org/abs/2608.12476) · [Install](#install-the-agent-client) · [Releases](https://github.com/kzkz137806/aethmere/releases)
 
-## 210 billion tokens, searchable across sessions
+## 188.45 billion tokens of context tested so far
 
-In our tests, Aethmere-OS could search 210 billion tokens of conversation history accumulated across sessions. Start a new chat and find the cover you approved six months ago, along with the notes you left on it.
+We have tested Aethmere-OS with 188.45 billion tokens of context so far. In theory it supports unlimited context. Start a new chat and find the cover you approved six months ago, along with the notes you left on it.
 
-The figure is our own measurement of cumulative searchable history for the full Aethmere-OS system. Each prompt still has to fit the context window of the model you use. The Agent Client in this repository is a smaller, separate tool that keeps the project context you choose to save in a local file.
+We measured this on one computer on December 23, 2026, by adding up the token usage recorded in 4,205 Claude Code and Codex session files. Each request is counted once, and context sent again with later requests is included. The search code sets no limit on the total, so how much you can keep depends on your disk. Each prompt still has to fit the context window of the model you use.
+
+After you install the Agent Client and build its index, run `aethmere-agent sessions status` to see the figure for your own computer.
+
+The [Agent Client](#install-the-agent-client) in this repository brings session search to your own computer. From version 0.14.0 it indexes the Claude Code and Codex conversations already on your disk and searches them from the command line or through MCP. How much it can search depends on how much history you have kept.
 
 ## Memory governance for AI agents
 
@@ -60,17 +64,18 @@ Memory is one of eight parts in Aethmere-OS. Each part governs a different way a
 | Capability | Status |
 |---|---|
 | Full eight-part governance system | Runs inside Aethmere-OS. The service code is private |
-| Local project context for Codex and Claude Code over MCP | [Agent Client 0.12.1](#install-the-agent-client), in this repository |
+| Search past Claude Code and Codex sessions on your computer | [Agent Client 0.14.0](#search-your-past-sessions), in this repository |
+| Local project context for Codex and Claude Code over MCP | [Agent Client 0.14.0](#install-the-agent-client), in this repository |
 | Account and policy check before each formal client action | Built into Agent Client, Studio and the VS Code extension |
 | GPM release control | [Paper](https://arxiv.org/abs/2608.12476) and [recorded run](https://aethmere.com/en/research/revoked-state.html). The adapter in the recording is a research build and is not distributed here |
-| Search across 210 billion tokens | Measured on the full Aethmere-OS system. Not included in the downloads below |
+| The 188.45 billion token figure | Measured on one computer with Agent Client 0.14.0. [How we measured it](#18845-billion-tokens-of-context-tested-so-far) |
 
 ## Install the Agent Client
 
-You need Node.js 20 or later and an Aethmere account. [Create an account](https://app.aethmere.com/apply), choose to connect a computer in your context space, and replace `CODE` with the one-time code shown there.
+You need Node.js 20 or later (22.13 or later for session search) and an Aethmere account. [Create an account](https://app.aethmere.com/apply), choose to connect a computer in your context space, and replace `CODE` with the one-time code shown there.
 
 ```bash
-npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.12.1.tgz
+npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.14.0.tgz
 aethmere-agent --version
 aethmere-agent login --code CODE
 cd your-project
@@ -86,11 +91,21 @@ A successful login prints `Aethmere account connected. Live governance will be v
 
 After restarting Codex or Claude Code, the agent can list and read the current project's saved context through MCP. The content stays in `.aethmere/context.json` inside the project, and your project files do not need to be uploaded. See the [five-minute quick start](QUICKSTART.md) for the complete guide.
 
+### Search your past sessions
+
+```bash
+aethmere-agent sessions index
+aethmere-agent sessions search --query "cover approved"
+aethmere-agent sessions read --id 58213
+```
+
+The first command reads the Claude Code and Codex sessions on this computer. After that, new messages are picked up during each search, and an agent connected through MCP can search on its own when you mention earlier work. The index stays in `~/.aethmere/session-index/`. It holds only what you and the assistant wrote, with credentials removed. [How it works and what it leaves out](agent-client/README.md#search-past-sessions).
+
 ## Product downloads
 
 | Download | Purpose | Install |
 |---|---|---|
-| **Aethmere Agent Client 0.12.1 (`aethmere-agent`)** | Save local project context and connect it to Codex or Claude Code through MCP | `npm install -g https://aethmere.com/downloads/aethmere-agent-client-0.12.1.tgz` |
+| **Aethmere Agent Client 0.14.0 (`aethmere-agent`)** | Search past sessions, save local project context, and connect both to Codex or Claude Code through MCP | `npm install -g https://aethmere.com/downloads/aethmere-agent-client-0.14.0.tgz` |
 | **Aethmere Studio 0.12.0 (Windows x64)** | Optional visual context management and local Ollama chat | Download [`aethmere-studio-0.12.0-windows-x64.zip`](https://github.com/kzkz137806/aethmere/releases/download/v0.12.0/aethmere-studio-0.12.0-windows-x64.zip) |
 | **VS Code extension 0.12.0** | Save selected text and inspect local context through the Agent Client | Download [`aethmere-vscode-0.12.0.vsix`](https://github.com/kzkz137806/aethmere/releases/download/v0.12.0/aethmere-vscode-0.12.0.vsix) |
 

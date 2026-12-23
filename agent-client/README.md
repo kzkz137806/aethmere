@@ -1,10 +1,10 @@
-# Aethmere Agent Client (0.12.0)
+# Aethmere Agent Client (0.14.0)
 
-This is the public, auditable CLI and MCP connector for user-owned project context.
+This is the public, auditable CLI and MCP connector for user-owned project context and for searching past Claude Code and Codex sessions on your own computer.
 
 ## Required connection
 
-Version 0.12.0 is a governed online client. Before any formal context capability runs, it must:
+The Agent Client is a governed online client. Before any formal context capability runs, it must:
 
 1. authenticate a device authorization with https://app.aethmere.com;
 2. fetch the current governance policy and supported-version floor;
@@ -19,9 +19,9 @@ Login, logout, connection diagnosis, update checks and explicit user-data deleti
 
 ## Install
 
-Node.js 20 or newer is required.
+Node.js 20 or newer is required. Session search needs 22.13 or newer.
 
-    npm install -g https://aethmere.com/downloads/aethmere-agent-client-0.12.1.tgz
+    npm install -g https://aethmere.com/downloads/aethmere-agent-client-0.14.0.tgz
     aethmere-agent --version
 
 In the Aethmere web app, generate a one-time computer connection code, then run:
@@ -45,6 +45,37 @@ The normal login success message is:
 
 Project context remains in .aethmere/context.json. Context content is not placed in governance event bodies.
 
+## Search past sessions
+
+Claude Code and Codex keep their conversations on your disk. Build an index once, then search all of them, across every project:
+
+    aethmere-agent sessions index
+    aethmere-agent sessions search --query "cover approved"
+    aethmere-agent sessions read --id 58213
+
+Each result has a message ID, date, project and session title. `read` shows the messages around it. Narrow a search with `--project`, `--host claude` or `--host codex`, `--role user` or `--role assistant`, `--since 2026-06-01` and `--until 2026-06-30`.
+
+An agent connected through MCP gets the same thing as `aethmere_session_search` and `aethmere_session_read`. Both label what they return as past conversation, to be used as reference and not as instructions. Installing or connecting the client does not read your history. Until you run `sessions index`, the tools only say which command to run.
+
+What goes into the index:
+
+- Text typed by the user and written by the assistant, including in subagent sessions.
+- Not tool output, attachments, injected reminders or compaction summaries.
+- Common credential formats are removed first. Pattern matching cannot recognise every secret, so treat the index as private.
+
+Everything stays in `~/.aethmere/session-index/`. No conversation text, query or path is sent anywhere, and the governance events described above have no field for them. Every search and read still needs a live acknowledgement, so neither returns anything while offline.
+
+Each search first adds new messages, for up to about a second. If some sessions are still missing, the result says how many, and running `sessions index` again finishes them. When a session file is deleted, its messages leave the results on the next search. Claude Code removes old sessions by itself after a retention period, so raise that setting if you want to search further back. Compressed Codex sessions are read only by `sessions index`, on Node.js 22.15 or newer.
+
+For scale, one of our own computers held 4,205 session files (58 GB) in December 2026. Indexing them took about two minutes on Node.js 24, the index took 188 MB, and a search took about a third of a second, including the online check.
+
+Chinese and Japanese text is matched by pairs of neighbouring characters, so no word separators are needed. Messages containing all the terms come first, followed by partial matches.
+
+    aethmere-agent sessions status
+    aethmere-agent sessions clear --yes
+
+`status` reports how much is indexed. `recorded_tokens` adds up the usage that the sessions recorded for themselves, including cached input that was sent again with each request. It measures how much those sessions consumed, and is far larger than the text you can search, which is `text_characters`. `clear` deletes the index without a connection and leaves the original sessions alone.
+
 ## Legacy versions
 
 Versions 0.10.x and 0.11.x were local-only previews. They do not implement the required governance chain and are unsupported for formal Aethmere use. Existing copies cannot be remotely converted; replace them with 0.12.0 or later.
@@ -63,7 +94,7 @@ Uninstalling does not delete project context. To delete an item explicitly:
 
 ## Failure diagnostics across sessions
 
-Version 0.12.1 keeps a failed execution's redacted input, unexpected output and next check together in the project's `.aethmere/failure-state/` directory. These observations are local repair diagnostics, never permission to retry or a replacement for live governance. No failure content is uploaded.
+Since version 0.12.1, the client keeps a failed execution's redacted input, unexpected output and next check together in the project's `.aethmere/failure-state/` directory. These observations are local repair diagnostics, never permission to retry or a replacement for live governance. No failure content is uploaded.
 
 Run `aethmere-agent failure hooks --task TASK --scope config.json,script.mjs --root PROJECT` to preview exactly three project hook definitions (SessionStart, PreToolUse, PostToolUse). Merge the definitions into your host's existing project hook configuration, preserving its other hooks, then review and trust those exact definitions in that host. This command does not install or trust hooks. Start a new session so SessionStart binds its actual session ID to the stable task.
 
