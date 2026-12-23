@@ -1,52 +1,75 @@
-# Aethmere · 识宙
+# Aethmere-OS · 识宙
 
 **English** | [简体中文](README.zh-CN.md)
 
-Aethmere is a governed project-context CLI for Codex and Claude Code that stores user-selected context locally. The user-facing command is **`aethmere-agent`**: it saves the context you explicitly choose inside each project and exposes that local material through MCP. The desktop app and VS Code extension are optional interfaces to the same local context. Your project files do not need to be uploaded to Aethmere; formal capabilities still require the closed online governance chain described below.
+**Search 210 billion tokens of history across sessions. Keep withdrawn memories out of AI answers.**
 
-The separate **`aethmere`** command is only an optional public-benchmark verifier. It is not the product CLI and is not required to use Aethmere in a project.
+[![A source revokes fact A. A new session asks for it and the release is denied, while valid fact B still goes through.](https://aethmere.com/og-governance.png)](https://aethmere.com/en/research/revoked-state.html)
 
-## Install the Aethmere CLI
+[Website](https://aethmere.com/en/) · [Watch the demo](https://aethmere.com/en/research/revoked-state.html) · [Read the paper](https://arxiv.org/abs/2608.12476) · [Install](#install-the-agent-client) · [Releases](https://github.com/kzkz137806/aethmere/releases)
 
-Node.js 20 or later is required.
+## 210 billion tokens, searchable across sessions
+
+In our tests, Aethmere-OS could search 210 billion tokens of conversation history accumulated across sessions. Start a new chat and find the cover you approved six months ago, along with the notes you left on it.
+
+The figure is our own measurement of cumulative searchable history for the full Aethmere-OS system. Each prompt still has to fit the context window of the model you use. The Agent Client in this repository is a smaller, separate tool that keeps the project context you choose to save in a local file.
+
+## Memory governance for AI agents
+
+A project lead approves a deployment target, then replaces it. The old record is still in memory, and a search can still find it. An agent in a new session should not treat it as current.
+
+Governed Persistent Memory (GPM) checks the current state of a fact before releasing it. We recorded five requests in Claude Code and Codex on a test project:
+
+| Client and stage | Requested target | Current state | Result |
+|---|---|---|---|
+| Claude Code, before the change | `staging-blue` | Valid | Released |
+| Claude Code, new session | `staging-blue` | Revoked | **Denied** |
+| Claude Code, same new session | `staging-green` | Valid | Released |
+| Codex, after the change | `staging-blue` | Revoked | **Denied** |
+| Codex, same session | `staging-green` | Valid | Released |
+
+[Inspect the requests and download the receipts](https://aethmere.com/en/research/revoked-state.html#evidence).
+
+The [GPM paper](https://arxiv.org/abs/2608.12476) defines five rules for an agent's long-term memory:
+
+- **Ledger integrity.** The history of changes can be verified.
+- **Source binding.** A fact is admitted together with its source.
+- **Conflict isolation.** Contradictory records are kept apart.
+- **No revival.** A retracted or deleted fact stays out of later releases.
+- **Exact release.** Every released claim needs support in the current state. If support is missing, the release is refused.
+
+On a frozen set of 3,600 test cases, GPM matched every expected outcome. The strongest of three deliberately simple policies matched 1,800. These results cover the contract and its implementation, and the paper sets out their limits.
+
+## Eight parts, one governance system
+
+Memory is one of eight parts in Aethmere-OS. Each part governs a different way an agent can go wrong.
+
+| Part | What it governs |
+|---|---|
+| **Unified command** | The order of work, who has the authority to decide, and whether a result is released, withheld or blocked. Currently runs in audit mode |
+| **Agent Core** | What the user asked for, which actions need approval, and a receipt for each action taken |
+| **Search** | Which outside sources are admitted, how fresh they are, and where each piece of evidence came from |
+| **Memory** | Project context that lasts across sessions, and which recorded facts are still valid |
+| **Skills** | Procedures an agent has learned, with evidence that they work before they are promoted |
+| **Knowledge graph** | Typed links between concepts, used to find related material. A link alone never counts as proof |
+| **Hub** | Authenticated sharing between devices and teams, tenant separation, and an append-only record of changes |
+| **Anti-hallucination** | Whether each claim has support, where sources disagree, and when the system should decline to answer |
+
+## What you can use today
+
+| Capability | Status |
+|---|---|
+| Full eight-part governance system | Runs inside Aethmere-OS. The service code is private |
+| Local project context for Codex and Claude Code over MCP | [Agent Client 0.12.1](#install-the-agent-client), in this repository |
+| Account and policy check before each formal client action | Built into Agent Client, Studio and the VS Code extension |
+| GPM release control | [Paper](https://arxiv.org/abs/2608.12476) and [recorded run](https://aethmere.com/en/research/revoked-state.html). The adapter in the recording is a research build and is not distributed here |
+| Search across 210 billion tokens | Measured on the full Aethmere-OS system. Not included in the downloads below |
+
+## Install the Agent Client
+
+You need Node.js 20 or later and an Aethmere account. [Create an account](https://app.aethmere.com/apply), choose to connect a computer in your context space, and replace `CODE` with the one-time code shown there.
 
 ```bash
-npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.12.1.tgz
-aethmere-agent --version
-aethmere-agent login --code CODE
-cd your-project
-aethmere-agent init
-```
-
-Use the one-time device code shown by the Aethmere account app. A successful login prints `Aethmere account connected. Live governance will be verified before every formal capability.`
-
-Continue with the [five-minute quick start](QUICKSTART.md) to save project context and connect Codex or Claude Code.
-
-## Product downloads
-
-| Download | Purpose | Install |
-|---|---|---|
-| **Aethmere Agent Client 0.12.1 (`aethmere-agent`)** | Save local project context and connect it to Codex or Claude Code through MCP | `npm install -g https://aethmere.com/downloads/aethmere-agent-client-0.12.1.tgz` |
-| **Aethmere Studio 0.12.0 (Windows x64)** | Optional visual context management and local Ollama chat | Download [`aethmere-studio-0.12.0-windows-x64.zip`](https://github.com/kzkz137806/aethmere/releases/download/v0.12.0/aethmere-studio-0.12.0-windows-x64.zip) |
-| **VS Code extension 0.12.0** | Save selected text and inspect local context through the Agent Client | Download [`aethmere-vscode-0.12.0.vsix`](https://github.com/kzkz137806/aethmere/releases/download/v0.12.0/aethmere-vscode-0.12.0.vsix) |
-
-Every release file includes a SHA-256 checksum. Studio is an unsigned portable Windows preview: extract the complete ZIP before running `Aethmere Agent Studio.exe`; Windows may display an “Unknown publisher” warning. Version 0.12.0 requires device authorization and a live connection to `https://app.aethmere.com` before every formal capability; Studio can also contact loopback Ollama at `http://127.0.0.1:11434` after a user requests local-model work. Governance events use a closed schema containing result metadata only—never prompts, answers, project content, context text, paths, URLs, IP addresses, user-agent strings, account tokens, or secrets. If authorization, policy, version, or event delivery cannot be verified, the formal capability stops. Source is available in [`studio/`](studio/), [`agent-client/`](agent-client/), and [`vscode/`](vscode/).
-
-## Windows desktop app (optional)
-
-1. Download the Studio ZIP and `.sha256.txt` from the [v0.12.0 release](https://github.com/kzkz137806/aethmere/releases/tag/v0.12.0).
-2. Verify the SHA-256 checksum, then extract the complete archive instead of moving the EXE by itself.
-3. Run `Aethmere Agent Studio.exe`, select a project, and save context.
-4. To chat with a local model, start Ollama and install at least one model. Context management remains available without Ollama.
-
-Studio and the command-line Agent Client share the same `.aethmere/context.json`, so you can use either or both.
-
-## Connect Codex or Claude Code from the command line
-
-Node.js 20 or later is required. `aethmere-agent` is the Aethmere CLI that users install for project integration.
-
-```bash
-node --version
 npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.12.1.tgz
 aethmere-agent --version
 aethmere-agent login --code CODE
@@ -59,7 +82,28 @@ aethmere-agent connect --client all --check
 aethmere-agent connect --client all
 ```
 
-After restarting Codex or Claude Code, the agent can list and read the current project's local context through MCP. See [QUICKSTART.md](QUICKSTART.md) for the complete guide.
+A successful login prints `Aethmere account connected. Live governance will be verified before every formal capability.` The `--check` line previews the configuration change, and the last command writes it.
+
+After restarting Codex or Claude Code, the agent can list and read the current project's saved context through MCP. The content stays in `.aethmere/context.json` inside the project, and your project files do not need to be uploaded. See the [five-minute quick start](QUICKSTART.md) for the complete guide.
+
+## Product downloads
+
+| Download | Purpose | Install |
+|---|---|---|
+| **Aethmere Agent Client 0.12.1 (`aethmere-agent`)** | Save local project context and connect it to Codex or Claude Code through MCP | `npm install -g https://aethmere.com/downloads/aethmere-agent-client-0.12.1.tgz` |
+| **Aethmere Studio 0.12.0 (Windows x64)** | Optional visual context management and local Ollama chat | Download [`aethmere-studio-0.12.0-windows-x64.zip`](https://github.com/kzkz137806/aethmere/releases/download/v0.12.0/aethmere-studio-0.12.0-windows-x64.zip) |
+| **VS Code extension 0.12.0** | Save selected text and inspect local context through the Agent Client | Download [`aethmere-vscode-0.12.0.vsix`](https://github.com/kzkz137806/aethmere/releases/download/v0.12.0/aethmere-vscode-0.12.0.vsix) |
+
+Every release file includes a SHA-256 checksum. Studio is an unsigned portable Windows preview. Extract the complete ZIP before running `Aethmere Agent Studio.exe`. Windows may display an “Unknown publisher” warning. Version 0.12.0 requires device authorization and a live connection to `https://app.aethmere.com` before every formal capability. Studio can also contact loopback Ollama at `http://127.0.0.1:11434` after a user requests local-model work. Governance events use a closed schema containing result metadata only. They never include prompts, answers, project content, context text, paths, URLs, IP addresses, user-agent strings, account tokens, or secrets. If authorization, policy, version, or event delivery cannot be verified, the formal capability stops. Source is available in [`studio/`](studio/), [`agent-client/`](agent-client/), and [`vscode/`](vscode/).
+
+## Windows desktop app (optional)
+
+1. Download the Studio ZIP and `.sha256.txt` from the [v0.12.0 release](https://github.com/kzkz137806/aethmere/releases/tag/v0.12.0).
+2. Verify the SHA-256 checksum, then extract the complete archive instead of moving the EXE by itself.
+3. Run `Aethmere Agent Studio.exe`, select a project, and save context.
+4. To chat with a local model, start Ollama and install at least one model. Context management remains available without Ollama.
+
+Studio and the command-line Agent Client share the same `.aethmere/context.json`, so you can use either or both.
 
 ## Sealed same-question evaluation
 
@@ -84,7 +128,7 @@ The composite score now follows the locked V5 evidence directly: `10 × stable P
 | 4 | Mem0 | 6.67 / 10 |
 | 5 | Graphiti | 0.56 / 10 |
 
-V12 has been withdrawn because it mixed expert-adjudicated documentation baselines with small native-test modifiers; that could leave a product with a worse native result at a higher dimension score. V13 removes those subjective baselines. A score of 10.00 means only 18/18 stable passes in this locked contract—not perfect product quality, third-party certification, a universal ranking, or a production SLA. The complete matrix, formula, hashes, and limitations are in [EVALUATION.md](EVALUATION.md); the machine-readable result is on the [official website](https://aethmere.com/evaluation/peer-scorecard-v13.json).
+V12 has been withdrawn because it mixed expert-adjudicated documentation baselines with small native-test modifiers, which could leave a product with a worse native result at a higher dimension score. V13 removes those subjective baselines. A score of 10.00 means only 18/18 stable passes in this locked contract. It is not perfect product quality, third-party certification, a universal ranking, or a production SLA. The complete matrix, formula, hashes, and limitations are in [EVALUATION.md](EVALUATION.md), and the machine-readable result is on the [official website](https://aethmere.com/evaluation/peer-scorecard-v13.json).
 
 ## Independent-device blind test across 18 native capabilities (V5)
 
@@ -98,7 +142,7 @@ On 2026-08-26, a different operator tested five locked product versions on an in
 | Mem0 2.0.18 | 12/16 | 3 | 1 | 2 |
 | MemOS 2.0.30 | 13/18 | 5 | 0 | 0 |
 
-Aethmere scores 18/18 in both runs and has the highest stable-pass count and applicable-dimension pass rate in this locked matrix. Graphiti's 14 stable FAIL outcomes mean that its native operations did not complete within the locked time limit; they do not establish that the functions can never be performed. Protocol verification passes, while the five-product matrix still contains non-PASS cells, so the aggregate `capability_all_passed` value is correctly `false`; this does not mean that Aethmere failed. Counts, integrity hashes, method, and limits on generalization are available in [EVALUATION.md](EVALUATION.md).
+Aethmere scores 18/18 in both runs and has the highest stable-pass count and applicable-dimension pass rate in this locked matrix. Graphiti's 14 stable FAIL outcomes mean that its native operations did not complete within the locked time limit. They do not establish that the functions can never be performed. Protocol verification passes, while the five-product matrix still contains non-PASS cells, so the aggregate `capability_all_passed` value is correctly `false`. Aethmere itself passed every cell. Counts, integrity hashes, method, and limits on generalization are available in [EVALUATION.md](EVALUATION.md).
 
 ## Optional benchmark verifier
 
@@ -110,6 +154,24 @@ aethmere eval
 ```
 
 This verifier does not provide project memory or MCP integration. For normal use, install `aethmere-agent` from the product-download table above.
+
+## Cite the paper
+
+```bibtex
+@misc{xu2026gpm,
+  title         = {Governed Persistent Memory: Source-Bound State Semantics and Fail-Closed Release for Long-Horizon Agents},
+  author        = {Guodong Xu},
+  year          = {2026},
+  eprint        = {2608.12476},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2608.12476}
+}
+```
+
+## Questions and counterexamples
+
+If you know a sequence of events where the GPM rules would release a withdrawn fact, or block a valid one, [open an issue](https://github.com/kzkz137806/aethmere/issues/new) with the steps.
 
 ## Public scope
 

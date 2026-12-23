@@ -1,14 +1,73 @@
-# Aethmere · 识宙
+# Aethmere-OS · 识宙
 
 [English](README.md) | **简体中文**
 
-让 Codex 或 Claude Code 接得上你明确保存的本地项目上下文。给用户使用的主命令是 **`aethmere-agent`**：它把你主动选择的上下文保存在各项目内，并通过 MCP 接入开发工具。桌面端与 VS Code 插件只是同一份本地上下文的可选界面；项目文件不必上传给 Aethmere。
+**跨会话累计可检索 2100 亿 Token。记忆一旦撤销，AI 的回答里就不该再出现它。**
 
-另一个 **`aethmere`** 命令只用于复核公开评测，不是产品 CLI，也不是日常使用 Aethmere 的必需组件。
+[![来源撤销了事实 A，新会话再查 A 时被拒绝，仍然有效的事实 B 照常返回](https://aethmere.com/og-governance.png)](https://aethmere.com/research/revoked-state.html)
 
-## 安装 Aethmere CLI
+[官网](https://aethmere.com/) · [看演示](https://aethmere.com/research/revoked-state.html) · [读论文](https://arxiv.org/abs/2608.12476) · [安装](#安装-agent-client) · [下载](https://github.com/kzkz137806/aethmere/releases)
 
-需要 Node.js 20 或更高版本。
+## 跨会话检索 2100 亿 Token
+
+项目实测，识宙跨会话累计可检索 2100 亿 Token 的历史对话。换个新对话，也能找回半年前定稿的封面和你当时写的批注。
+
+2100 亿是我们对识宙完整系统的实测，统计的是历次会话累计能检索的总量。每次提问能放进多少内容，仍由你所用模型的上下文窗口决定。本仓库提供的 Agent Client 是单独的小工具，把你选择保存的项目上下文放在本机文件里。
+
+## AI 记忆治理
+
+项目负责人批准了一个部署目标，后来又换掉了。旧记录还在记忆里，也还搜得到。新会话里的 AI 不该再把它当成现行方案。
+
+GPM（Governed Persistent Memory，受治理的持久记忆）在放行一条事实之前，先核对它现在的状态。我们在测试项目里用 Claude Code 和 Codex 录下了五次请求：
+
+| 客户端与阶段 | 请求的目标 | 当前状态 | 结果 |
+|---|---|---|---|
+| Claude Code，变更前 | `staging-blue` | 有效 | 放行 |
+| Claude Code，新会话 | `staging-blue` | 已撤销 | **拒绝** |
+| Claude Code，同一新会话 | `staging-green` | 有效 | 放行 |
+| Codex，变更后 | `staging-blue` | 已撤销 | **拒绝** |
+| Codex，同一会话 | `staging-green` | 有效 | 放行 |
+
+[逐条查看请求并下载回执](https://aethmere.com/research/revoked-state.html#evidence)。
+
+[GPM 论文](https://arxiv.org/abs/2608.12476)给 AI 的长期记忆定了五条规则：
+
+- **账本完整**：每次变更的历史都能校验。
+- **绑定来源**：事实和它的来源一起录入。
+- **隔离冲突**：互相矛盾的记录分开处理。
+- **撤销后不复活**：撤回或删除的事实不再放行。
+- **逐条放行**：放行的每条论断都要有当前有效的依据，缺了就拒绝。
+
+在预先冻结的 3,600 个测试用例上，GPM 的结果全部符合预期。用来对照的三种简单策略里，最好的一种符合 1,800 个。这组结果检验的是规则和它的实现，适用范围见论文。
+
+## 八个部分，一套治理系统
+
+记忆是识宙治理系统的八个部分之一。每个部分管住 AI 容易出错的一个环节。
+
+| 部分 | 管什么 |
+|---|---|
+| **统一指挥** | 先做什么、谁有权决定，结果该放行、暂缓还是拦下。目前以审计模式运行 |
+| **Agent Core** | 用户要办什么事，哪些操作要先批准，每次操作留下回执 |
+| **搜索** | 哪些外部来源可以采用，资料够不够新，每条证据出自哪里 |
+| **记忆** | 跨会话保留项目上下文，分清哪些事实现在仍然有效 |
+| **技能** | AI 学到的做事步骤，有证据证明管用才能转正 |
+| **知识图谱** | 概念之间的关系，用来查找相关资料。单凭一条关系不能当证据 |
+| **Hub** | 设备和团队之间的认证共享，租户隔离，变更记录只增不改 |
+| **反幻觉** | 每条论断有没有依据，来源之间有没有矛盾，什么时候该拒绝回答 |
+
+## 现在能用到什么
+
+| 能力 | 状态 |
+|---|---|
+| 完整的八部分治理系统 | 在识宙系统内运行，服务端代码不公开 |
+| 通过 MCP 给 Codex 和 Claude Code 提供本地项目上下文 | [Agent Client 0.12.1](#安装-agent-client)，就在本仓库 |
+| 客户端每次正式操作前核对账号和策略 | Agent Client、Studio 和 VS Code 插件都已内置 |
+| GPM 放行控制 | 可看[论文](https://arxiv.org/abs/2608.12476)和[实录](https://aethmere.com/research/revoked-state.html)。实录用的适配器是研究版，没有在这里分发 |
+| 检索 2100 亿 Token | 在识宙完整系统上测得，下面的下载包不含这项能力 |
+
+## 安装 Agent Client
+
+需要 Node.js 20 或更高版本，以及一个识宙账号。先[注册账号](https://app.aethmere.com/apply)，在你的上下文空间里选择连接电脑，再用页面给出的一次性连接码替换 `CODE`。
 
 ```bash
 npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.12.1.tgz
@@ -16,11 +75,16 @@ aethmere-agent --version
 aethmere-agent login --code CODE
 cd your-project
 aethmere-agent init
+aethmere-agent add --id PROJECT_GOAL --title "项目目标" --text "写入你希望 AI 长期接得上的背景"
+aethmere-agent list
+aethmere-agent doctor
+aethmere-agent connect --client all --check
+aethmere-agent connect --client all
 ```
 
-`CODE` 是 Aethmere 账号页面显示的一次性设备代码。登录成功会显示：`Aethmere account connected. Live governance will be verified before every formal capability.`
+登录成功会显示：`Aethmere account connected. Live governance will be verified before every formal capability.` 带 `--check` 的那条命令只预览配置改动，最后一条才写入。
 
-然后按[五分钟快速开始](QUICKSTART.md)保存项目上下文，并接入 Codex 或 Claude Code。
+重启 Codex 或 Claude Code 后，AI 就能通过 MCP 列出和读取当前项目里保存的上下文。内容放在项目目录下的 `.aethmere/context.json`，项目文件不必上传。完整步骤见[五分钟快速开始](QUICKSTART.md)。
 
 ## 产品下载
 
@@ -40,26 +104,6 @@ aethmere-agent init
 4. 如需本机对话，先启动 Ollama 并安装至少一个模型。没有 Ollama 时，上下文管理仍可使用。
 
 Studio 与命令行 Agent Client 使用同一份 `.aethmere/context.json`，可以按需要组合使用。
-
-## 命令行接入 Codex 或 Claude Code
-
-需要 Node.js 20 或更高版本。`aethmere-agent` 就是用户安装、用于项目接入的 Aethmere CLI。
-
-```bash
-node --version
-npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.12.1.tgz
-aethmere-agent --version
-aethmere-agent login --code CODE
-cd your-project
-aethmere-agent init
-aethmere-agent add --id PROJECT_GOAL --title "项目目标" --text "写入你希望 AI 长期接得上的背景"
-aethmere-agent list
-aethmere-agent doctor
-aethmere-agent connect --client all --check
-aethmere-agent connect --client all
-```
-
-重启 Codex 或 Claude Code 后，智能体可以通过 MCP 列出和读取当前项目的本地上下文。完整说明见 [QUICKSTART.md](QUICKSTART.md)。
 
 ## 同题封存评测
 
@@ -110,6 +154,24 @@ aethmere eval
 ```
 
 这个复核工具不提供项目记忆或 MCP 接入。日常使用请安装上方产品下载表里的 `aethmere-agent`。
+
+## 引用论文
+
+```bibtex
+@misc{xu2026gpm,
+  title         = {Governed Persistent Memory: Source-Bound State Semantics and Fail-Closed Release for Long-Horizon Agents},
+  author        = {Guodong Xu},
+  year          = {2026},
+  eprint        = {2608.12476},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2608.12476}
+}
+```
+
+## 提问和反例
+
+如果你知道某种操作顺序会让 GPM 的规则放行已撤销的事实，或者拦下有效的事实，请[提一个 Issue](https://github.com/kzkz137806/aethmere/issues/new)，写明步骤。
 
 ## 公开边界
 
