@@ -120,14 +120,14 @@ Studio and the command-line Agent Client share the same `.aethmere/context.json`
 
 ## Sealed same-question evaluation
 
-V5 contains 4,800 Chinese and English test items in total:
+[Browse all 4,800 V5 questions and conversation histories](EVALUATION.md#v5-questions). The two sets contain 2,400 cases each, grouped by the language of the recorded history.
 
-| System | Correct | Accuracy |
+| Test | Passed | Pass rate |
 |---|---:|---:|
-| 7B model with Aethmere support (V5) | 4,800/4,800 | 100.0% |
-| The same 7B model without memory, answering directly | 1,982/4,800 | 41.3% |
+| Aethmere memory decisions (V5) | 4,800/4,800 | 100.0% |
+| Qwen2.5 7B answering directly | 1,982/4,800 | 41.3% |
 
-Both groups use the same 7B model, sealed items, languages, and denominator; the difference is whether Aethmere support and memory are used. The no-memory baseline scores 1,346/2,400 (56.1%) in Chinese and 636/2,400 (26.5%) in English. The Aethmere-supported model repairs all 2,818/2,818 baseline failures with zero regressions on the items the baseline originally answered correctly. Evaluation design, V3 results, and limitations are documented in [EVALUATION.md](EVALUATION.md).
+V5 required 2,240 exact answers, 2,260 abstentions and 300 handoffs to ordinary Q&A. The two runs used identical inputs. See the [evaluation notes](EVALUATION.md) for the different checks used for each run.
 
 ## 18-dimension native measured scorecard (V13)
 
