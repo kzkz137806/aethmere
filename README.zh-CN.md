@@ -6,7 +6,7 @@
 
 [![来源撤销了事实 A，新会话再查 A 时被拒绝，仍然有效的事实 B 照常返回](https://aethmere.com/og-governance.png)](https://aethmere.com/research/revoked-state.html)
 
-[官网](https://aethmere.com/) · [看演示](https://aethmere.com/research/revoked-state.html) · [读论文](https://arxiv.org/abs/2608.12476) · [安装](#安装-agent-client) · [下载](https://github.com/kzkz137806/aethmere/releases)
+[官网](https://aethmere.com/) · [看演示](https://aethmere.com/research/revoked-state.html) · [读论文](https://arxiv.org/abs/2608.12476) · [GPM 复现代码](https://github.com/kzkz137806/GPM) · [安装](#安装-agent-client) · [下载](https://github.com/kzkz137806/aethmere/releases)
 
 ## 目前已测试 1884.5 亿 Token 上下文
 
@@ -41,6 +41,8 @@ GPM（Governed Persistent Memory，受治理的持久记忆）在放行一条事
 - **逐条放行**：放行的每条论断都要有当前有效的依据，缺了就拒绝。
 
 在预先冻结的 3,600 个测试用例上，GPM 的结果全部符合预期。用来对照的三种简单策略里，最好的一种符合 1,800 个。测试设计和完整结果见[论文](https://arxiv.org/abs/2608.12476)。
+
+[在本地跑 GPM-ReleaseBench](https://github.com/kzkz137806/GPM)。公开开发集有 360 个合成用例，上述 3,600 个隐藏用例未公开。使用 Node.js 22 或更新版本，在 GPM 仓库根目录运行 `node evaluate.mjs`，即可对比四种策略。
 
 ## 八个部分，一套治理系统
 

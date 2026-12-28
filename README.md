@@ -6,7 +6,7 @@
 
 [![A source revokes fact A. A new session asks for it and the release is denied, while valid fact B still goes through.](https://aethmere.com/og-governance.png)](https://aethmere.com/en/research/revoked-state.html)
 
-[Website](https://aethmere.com/en/) · [Watch the demo](https://aethmere.com/en/research/revoked-state.html) · [Read the paper](https://arxiv.org/abs/2608.12476) · [Install](#install-the-agent-client) · [Releases](https://github.com/kzkz137806/aethmere/releases)
+[Website](https://aethmere.com/en/) · [Watch the demo](https://aethmere.com/en/research/revoked-state.html) · [Read the paper](https://arxiv.org/abs/2608.12476) · [GPM on GitHub](https://github.com/kzkz137806/GPM) · [Install](#install-the-agent-client) · [Releases](https://github.com/kzkz137806/aethmere/releases)
 
 ## 188.45 billion tokens of context tested so far
 
@@ -41,6 +41,8 @@ The [GPM paper](https://arxiv.org/abs/2608.12476) defines five rules for an agen
 - **Exact release.** Every released claim needs support in the current state. If support is missing, the release is refused.
 
 On a frozen set of 3,600 test cases, GPM matched every expected outcome. The strongest of three deliberately simple policies matched 1,800. The [paper](https://arxiv.org/abs/2608.12476) has the test design and full results.
+
+[Run GPM-ReleaseBench](https://github.com/kzkz137806/GPM). The public development set contains 360 synthetic cases. The 3,600 hidden cases above remain private. With Node.js 22 or later, run `node evaluate.mjs` from the GPM repository root to compare all four policies.
 
 ## Eight parts, one governance system
 
