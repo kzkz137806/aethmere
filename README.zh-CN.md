@@ -2,15 +2,15 @@
 
 [English](README.md) | **简体中文**
 
-**目前已测试 1884.5 亿 Token 上下文，理论支持无限上下文。记忆一旦撤销，AI 的回答里就不该再出现它。**
+**已累计处理 1884.5 亿 Token，理论支持无限上下文。记忆一旦撤销，AI 的回答里就不该再出现它。**
 
 [![来源撤销了事实 A，新会话再查 A 时被拒绝，仍然有效的事实 B 照常返回](https://aethmere.com/og-governance.png)](https://aethmere.com/research/revoked-state.html)
 
 [官网](https://aethmere.com/) · [看演示](https://aethmere.com/research/revoked-state.html) · [读论文](https://arxiv.org/abs/2608.12476) · [GPM 复现代码](https://github.com/kzkz137806/GPM) · [安装](#安装-agent-client) · [下载](https://github.com/kzkz137806/aethmere/releases)
 
-## 目前已测试 1884.5 亿 Token 上下文
+## 已累计处理 1884.5 亿 Token
 
-识宙目前已测试 1884.5 亿 Token 上下文，理论支持无限上下文。换个新对话，也能找回半年前定稿的封面和你当时写的批注。
+识宙已累计处理 1884.5 亿 Token，理论支持无限上下文。换个新对话，也能找回半年前定稿的封面和你当时写的批注。
 
 这个数取自 2026 年 12 月 23 日的 4205 个 Claude Code 和 Codex 会话文件，是它们记下的 Token 用量之和。同一次请求只算一遍，后续请求重复带上的上下文也算在内。检索代码不设总量上限，硬盘有多大就能存多少。提问时，识宙先找出用得上的内容，再放进你所用模型的上下文窗口。
 
@@ -68,7 +68,7 @@ GPM（Governed Persistent Memory，受治理的持久记忆）在放行一条事
 | 通过 MCP 给 Codex 和 Claude Code 提供本地项目上下文 | [Agent Client 0.14.0](#安装-agent-client)，就在本仓库 |
 | 客户端每次正式操作前核对账号和策略 | Agent Client、Studio 和 VS Code 插件都已内置 |
 | GPM 放行控制 | 可看[论文](https://arxiv.org/abs/2608.12476)和[实录](https://aethmere.com/research/revoked-state.html) |
-| 1884.5 亿 Token 这个数字 | 4205 个会话文件记下的 Token 用量之和，[算法](#目前已测试-18845-亿-token-上下文) |
+| 已累计处理 1884.5 亿 Token | 4205 个会话文件记下的 Token 用量之和，[算法](#已累计处理-18845-亿-token) |
 
 ## 安装 Agent Client
 
@@ -130,34 +130,6 @@ Studio 与命令行 Agent Client 使用同一份 `.aethmere/context.json`，可�
 | Qwen2.5 7B 直接回答 | 1,982/4,800 | 41.3% |
 
 识宙这组有 2,240 条需要给出指定答案，2,260 条应当拒答，300 条应当交回普通问答。两组使用相同的输入，判定方法见[评测说明](EVALUATION.md)。
-
-## 18 维原生实测综合分（V13）
-
-综合分现在直接服从锁定 V5 证据：`10 × 两轮稳定 PASS ÷ 18`。FAIL、FLAKY 与 N/A 都不加分；另列的适用维度通过率仍排除 N/A，因此覆盖度和正式通过率都能看见。
-
-| 排名 | 产品 | V5 原生实测综合分 |
-|---:|---|---:|
-| 1 | **Aethmere** | **10.00 / 10** |
-| 2 | Letta Code | 7.22 / 10 |
-| 2 | MemOS | 7.22 / 10 |
-| 4 | Mem0 | 6.67 / 10 |
-| 5 | Graphiti | 0.56 / 10 |
-
-V12 已撤回：它把专家判断的文档底分与幅度很小的原生实测修正混在一起，可能出现原生实测更差、单维分却更高。V13 已去掉这些主观底分。10.00 只表示在这份锁定合同中 18/18 两轮稳定通过，不表示任意产品质量满分、第三方认证、全行业绝对总榜或生产 SLA。完整矩阵、公式、哈希和限制见 [EVALUATION.md](EVALUATION.md)，机器可读结果见 [官网 JSON](https://aethmere.com/evaluation/peer-scorecard-v13.json)。
-
-## 原生能力 18 维独立设备盲测（V5）
-
-2026-08-26，由不同操作者在独立物理 Apple Silicon Mac 上，将五个锁定版本放入统一 18 维合同，使用全新实例完成两轮测试。每轮 90 格，共核对 180 格；所有 FAIL、FLAKY 和 N/A 都保留。稳定 PASS 要求同一格两轮都通过且语义一致。
-
-| 锁定产品版本 | 稳定 PASS / 适用维度 | FAIL | FLAKY | N/A |
-|---|---:|---:|---:|---:|
-| **Aethmere 0.7.0 (`2c1df71`)** | **18/18** | **0** | **0** | **0** |
-| Graphiti 0.29.3 | 1/16 | 14 | 1 | 2 |
-| Letta Code 0.30.29 | 13/17 | 4 | 0 | 1 |
-| Mem0 2.0.18 | 12/16 | 3 | 1 | 2 |
-| MemOS 2.0.30 | 13/18 | 5 | 0 | 0 |
-
-Aethmere 两轮均为 18/18，在本次锁定矩阵中的稳定通过数与适用维度通过率均最高。Graphiti 的 14 个稳定 FAIL 都表示原生操作未在锁定时限内完成，不能据此断言功能不存在。协议校验通过，但五产品矩阵仍有非 PASS 项，因此整体 `capability_all_passed` 如实为 `false`；这不表示 Aethmere 未通过。两轮计数、完整性哈希、方法和不可外推边界见 [EVALUATION.md](EVALUATION.md)。
 
 ## 可选的评测复核工具
 

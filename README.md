@@ -2,15 +2,15 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**Tested with 188.45 billion tokens of context so far, unlimited in theory. Keep withdrawn memories out of AI answers.**
+**Aethmere-OS has processed 188.45 billion tokens to date, with unlimited context in theory. Keep withdrawn memories out of AI answers.**
 
 [![A source revokes fact A. A new session asks for it and the release is denied, while valid fact B still goes through.](https://aethmere.com/og-governance.png)](https://aethmere.com/en/research/revoked-state.html)
 
 [Website](https://aethmere.com/en/) · [Watch the demo](https://aethmere.com/en/research/revoked-state.html) · [Read the paper](https://arxiv.org/abs/2608.12476) · [GPM on GitHub](https://github.com/kzkz137806/GPM) · [Install](#install-the-agent-client) · [Releases](https://github.com/kzkz137806/aethmere/releases)
 
-## 188.45 billion tokens of context tested so far
+## 188.45 billion tokens processed to date
 
-We have tested Aethmere-OS with 188.45 billion tokens of context so far. In theory it supports unlimited context. Start a new chat and find the cover you approved six months ago, along with the notes you left on it.
+Aethmere-OS has processed 188.45 billion tokens to date and supports unlimited context in theory. Start a new chat and find the cover you approved six months ago, along with the notes you left on it.
 
 The figure is the total token usage recorded in 4,205 Claude Code and Codex session files on December 23, 2026. Each request is counted once, and context sent again with later requests is included. The search code sets no limit on the total, so you can keep as much as your disk holds. When you ask a question, Aethmere finds the parts you need and puts them in your model's context window.
 
@@ -68,7 +68,7 @@ Memory is one of eight parts in Aethmere-OS. Each part governs a different way a
 | Local project context for Codex and Claude Code over MCP | [Agent Client 0.14.0](#install-the-agent-client), in this repository |
 | Account and policy check before each formal client action | Built into Agent Client, Studio and the VS Code extension |
 | GPM release control | [Paper](https://arxiv.org/abs/2608.12476) and [recorded run](https://aethmere.com/en/research/revoked-state.html) |
-| The 188.45 billion token figure | Token usage recorded in 4,205 session files. [How it adds up](#18845-billion-tokens-of-context-tested-so-far) |
+| 188.45 billion tokens processed to date | Token usage recorded in 4,205 session files. [How it adds up](#18845-billion-tokens-processed-to-date) |
 
 ## Install the Agent Client
 
@@ -130,34 +130,6 @@ Studio and the command-line Agent Client share the same `.aethmere/context.json`
 | Qwen2.5 7B answering directly | 1,982/4,800 | 41.3% |
 
 V5 required 2,240 exact answers, 2,260 abstentions and 300 handoffs to ordinary Q&A. The two runs used identical inputs. See the [evaluation notes](EVALUATION.md) for the different checks used for each run.
-
-## 18-dimension native measured scorecard (V13)
-
-The composite score now follows the locked V5 evidence directly: `10 × stable PASS ÷ 18`. FAIL, FLAKY, and N/A earn no score credit. The separate applicable-dimension rate still excludes N/A, so coverage and formal pass rate are both visible.
-
-| Rank | Product | V5 native measured score |
-|---:|---|---:|
-| 1 | **Aethmere** | **10.00 / 10** |
-| 2 | Letta Code | 7.22 / 10 |
-| 2 | MemOS | 7.22 / 10 |
-| 4 | Mem0 | 6.67 / 10 |
-| 5 | Graphiti | 0.56 / 10 |
-
-V12 has been withdrawn because it mixed expert-adjudicated documentation baselines with small native-test modifiers, which could leave a product with a worse native result at a higher dimension score. V13 removes those subjective baselines. A score of 10.00 means only 18/18 stable passes in this locked contract. It is not perfect product quality, third-party certification, a universal ranking, or a production SLA. The complete matrix, formula, hashes, and limitations are in [EVALUATION.md](EVALUATION.md), and the machine-readable result is on the [official website](https://aethmere.com/evaluation/peer-scorecard-v13.json).
-
-## Independent-device blind test across 18 native capabilities (V5)
-
-On 2026-08-26, a different operator tested five locked product versions on an independent physical Apple Silicon Mac under one 18-dimension contract. Two runs produced 180 checked cells in total; all FAIL, FLAKY, and N/A outcomes are retained. A stable PASS requires the same cell to pass with matching semantics in both runs.
-
-| Locked product version | Stable PASS / applicable dimensions | FAIL | FLAKY | N/A |
-|---|---:|---:|---:|---:|
-| **Aethmere 0.7.0 (`2c1df71`)** | **18/18** | **0** | **0** | **0** |
-| Graphiti 0.29.3 | 1/16 | 14 | 1 | 2 |
-| Letta Code 0.30.29 | 13/17 | 4 | 0 | 1 |
-| Mem0 2.0.18 | 12/16 | 3 | 1 | 2 |
-| MemOS 2.0.30 | 13/18 | 5 | 0 | 0 |
-
-Aethmere scores 18/18 in both runs and has the highest stable-pass count and applicable-dimension pass rate in this locked matrix. Graphiti's 14 stable FAIL outcomes mean that its native operations did not complete within the locked time limit. They do not establish that the functions can never be performed. Protocol verification passes, while the five-product matrix still contains non-PASS cells, so the aggregate `capability_all_passed` value is correctly `false`. Aethmere itself passed every cell. Counts, integrity hashes, method, and limits on generalization are available in [EVALUATION.md](EVALUATION.md).
 
 ## Optional benchmark verifier
 
