@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sourceFiles = [
+  "lib/frontend-review.mjs", "lib/backend-review.mjs",
   "main.mjs", "preload.cjs", "lib/account-client.mjs", "lib/bounded-response.mjs", "lib/context-store.mjs", "lib/governance-client.mjs", "lib/private-files.mjs",
   "renderer/index.html", "renderer/app.js", "renderer/styles.css",
   "launcher/Program.cs",
@@ -45,7 +46,8 @@ test("renderer has no network capability and automatic requests are fixed to Aet
   assert.deepEqual(external.sort(), [
     "https://aethmere.com/",
     "https://github.com/kzkz137806/aethmere/releases",
-    "https://github.com/kzkz137806/aethmere/releases/download/v0.12.0/aethmere-agent-client-0.12.0.tgz",
+    "https://app.aethmere.com/apply",
+    "https://aethmere.com/downloads/aethmere-agent-client-0.16.0.tgz",
   ].sort());
 });
 
@@ -95,11 +97,11 @@ test("renderer receives summary-only lists and fetches one item through fresh go
   assert.match(renderer, /const item = summary \? await window\.aethmere\.getContext\(summary\.id\) : null/u);
 });
 
-test("clipboard support accepts only enumerated fixed commands and uses the 0.12.0 Agent asset", () => {
+test("clipboard support accepts only enumerated fixed commands and uses the 0.16.0 Agent asset", () => {
   const main = fs.readFileSync(path.join(root, "main.mjs"), "utf8");
   const preload = fs.readFileSync(path.join(root, "preload.cjs"), "utf8");
   const renderer = fs.readFileSync(path.join(root, "renderer", "app.js"), "utf8");
-  assert.match(main, /"agent-install": "npm install -g https:\/\/github\.com\/kzkz137806\/aethmere\/releases\/download\/v0\.12\.0\/aethmere-agent-client-0\.12\.0\.tgz"/u);
+  assert.match(main, /"agent-install": "npm install --global https:\/\/aethmere\.com\/downloads\/aethmere-agent-client-0\.16\.0\.tgz"/u);
   assert.match(main, /"agent-connect": "aethmere-agent connect --client all"/u);
   assert.match(main, /ipcMain\.handle\("clipboard:copy", \(_event, key\)[\s\S]*?SUPPORT_CLIPBOARD\[String\(key \|\| ""\)\]/u);
   assert.match(preload, /copySupport: \(key\) => ipcRenderer\.invoke\("clipboard:copy", key\)/u);

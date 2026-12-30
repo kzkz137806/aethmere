@@ -79,6 +79,7 @@ for (const required of [
   "extension/extension.js",
   "extension/lib/agent-runner.js",
   "extension/lib/governance-client.js",
+  "extension/lib/guest-device.cjs",
   "extension/lib/operation-lock.js",
   "extension/lib/private-files.js",
   "extension/readme.md",
@@ -94,7 +95,7 @@ const packaged = JSON.parse(entries.get("extension/package.json").toString("utf8
 if (
   packaged.name !== "aethmere-vscode" ||
   packaged.publisher !== "aethmere" ||
-  packaged.version !== "0.12.0" ||
+  packaged.version !== "0.13.0" ||
   packaged.main !== "./extension.js" ||
   packaged.contributes?.configuration !== undefined
 ) throw new Error("packaged extension identity or server-setting boundary mismatch");
@@ -102,6 +103,7 @@ const source = [
   "extension/extension.js",
   "extension/lib/agent-runner.js",
   "extension/lib/governance-client.js",
+  "extension/lib/guest-device.cjs",
   "extension/lib/operation-lock.js",
   "extension/lib/private-files.js",
 ].map((name) => entries.get(name).toString("utf8")).join("\n");

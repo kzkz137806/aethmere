@@ -147,13 +147,13 @@ async function startVscodePersistenceFailureHolder(home) {
   return { child, report: await jsonLineFromChild(child, "VS Code persistence-failure holder") };
 }
 
-test("installed extension manifest and code version are exact stable 0.12.0", (t) => {
-  assert.equal(verifyExtensionManifest(EXTENSION_ROOT), "0.12.0");
+test("installed extension manifest and code version are exact stable 0.13.0", (t) => {
+  assert.equal(verifyExtensionManifest(EXTENSION_ROOT), "0.13.0");
   const root = temporary(t);
   fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({
-    name: "aethmere-vscode", publisher: "aethmere", main: "./extension.js", version: "0.12.0-beta.1",
+    name: "aethmere-vscode", publisher: "aethmere", main: "./extension.js", version: "0.13.0-beta.1",
   }), "utf8");
-  assert.throws(() => verifyExtensionManifest(root), /Install Aethmere VS Code 0\.12\.0/u);
+  assert.throws(() => verifyExtensionManifest(root), /Install Aethmere VS Code 0\.13\.0/u);
 });
 
 test("VS Code status, full ACK start, Agent action, durable terminal and POST are ordered", async (t) => {
@@ -167,7 +167,7 @@ test("VS Code status, full ACK start, Agent action, durable terminal and POST ar
       assert.equal(url, "https://app.aethmere.com/api/governance");
       assert.equal(options.redirect, "error");
       assert.equal(options.headers["x-aethmere-client-kind"], "vscode");
-      assert.equal(options.headers["x-aethmere-client-version"], "0.12.0");
+      assert.equal(options.headers["x-aethmere-client-version"], "0.13.0");
       if (options.method === "GET") {
         calls.push("status");
         return response(policy());
@@ -188,7 +188,7 @@ test("VS Code status, full ACK start, Agent action, durable terminal and POST ar
   assert.deepEqual(spoolFiles(home), []);
 });
 
-test("minimum.vscode 0.13.0 blocks before selection, context ID, or Agent process access", async (t) => {
+test("minimum.vscode 0.14.0 blocks before selection, context ID, or Agent process access", async (t) => {
   const home = temporary(t);
   writeAccount(home);
   let selectionReads = 0;
@@ -200,8 +200,8 @@ test("minimum.vscode 0.13.0 blocks before selection, context ID, or Agent proces
     get id() { idReads += 1; return "SECRET_ID"; },
   };
   const unsupported = policy({
-    minimumClientVersions: { agent_client: "0.12.0", studio: "0.12.0", vscode: "0.13.0" },
-    latestClientVersions: { agent_client: "0.12.0", studio: "0.12.0", vscode: "0.13.0" },
+    minimumClientVersions: { agent_client: "0.12.0", studio: "0.12.0", vscode: "0.14.0" },
+    latestClientVersions: { agent_client: "0.12.0", studio: "0.12.0", vscode: "0.14.0" },
   });
   const governance = new VscodeGovernance({
     extensionRoot: EXTENSION_ROOT,
@@ -256,8 +256,8 @@ test("extension command wrappers use the real unsupported policy before prompts,
   const home = temporary(t);
   writeAccount(home);
   const unsupported = policy({
-    minimumClientVersions: { agent_client: "0.12.0", studio: "0.12.0", vscode: "0.13.0" },
-    latestClientVersions: { agent_client: "0.12.0", studio: "0.12.0", vscode: "0.13.0" },
+    minimumClientVersions: { agent_client: "0.12.0", studio: "0.12.0", vscode: "0.14.0" },
+    latestClientVersions: { agent_client: "0.12.0", studio: "0.12.0", vscode: "0.14.0" },
   });
   const realGovernance = new VscodeGovernance({
     extensionRoot: EXTENSION_ROOT,
@@ -305,7 +305,7 @@ test("extension command wrappers use the real unsupported policy before prompts,
   const oldGovernanceCache = require.cache[governancePath];
   const oldLoad = Module._load;
   require.cache[runnerPath] = { id: runnerPath, filename: runnerPath, loaded: true, exports: {
-    AgentRunner: FakeAgentRunner, MINIMUM_AGENT_VERSION: "0.12.0", UPDATE_URL, parseAgentJson() {},
+    AgentRunner: FakeAgentRunner, MINIMUM_AGENT_VERSION: "0.15.0", UPDATE_URL, parseAgentJson() {},
   }, children: [], paths: [] };
   const actualGovernance = require(governancePath);
   require.cache[governancePath] = { id: governancePath, filename: governancePath, loaded: true, exports: {
@@ -338,7 +338,7 @@ test("exact maps, stable versions, fresh stored ACK and bounded streaming fail c
   const badPolicies = [
     policy({ minimumClientVersions: { agent_client: "0.12.0", studio: "0.12.0" } }),
     policy({ latestClientVersions: { agent_client: "0.12.0", studio: "0.12.0", vscode: "0.12.0", native: "0.12.0" } }),
-    policy({ minimumClientVersions: { agent_client: "0.12.0", studio: "0.12.0", vscode: "0.12.0-beta.1" } }),
+    policy({ minimumClientVersions: { agent_client: "0.12.0", studio: "0.12.0", vscode: "0.13.0-beta.1" } }),
     policy({ updateUrl: "https://example.test/downloads/" }),
   ];
   for (const invalidPolicy of badPolicies) {

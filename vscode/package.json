@@ -1,8 +1,8 @@
 {
   "name": "aethmere-vscode",
   "displayName": "Aethmere — Governed Context",
-  "description": "Use independently governed project context through Aethmere Agent 0.12.0 or later.",
-  "version": "0.12.0",
+  "description": "Use project context through Aethmere Agent 0.15.0 or later without a cloud account.",
+  "version": "0.13.0",
   "publisher": "aethmere",
   "license": "SEE LICENSE IN LICENSE.txt",
   "engines": {

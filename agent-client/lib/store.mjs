@@ -1,8 +1,21 @@
 import fs from "node:fs";
+import crypto from "node:crypto";
 import path from "node:path";
 
 export const STORE_SCHEMA = "aethmere.local-context.v1";
 export const ITEM_ID = /^[A-Z][A-Z0-9_-]{0,63}$/u;
+export const RELATIONS = new Set(["depends_on", "supports", "contradicts", "supersedes", "related"]);
+
+function normalizeRelations(value) {
+  if (!Array.isArray(value) || value.length > 10_000) throw new Error("Invalid project relationship list.");
+  return value.map((edge) => {
+    if (!edge || !RELATIONS.has(edge.relation)
+      || ![edge.from, edge.to, edge.source].every((ref) =>
+        ref && typeof ref.id === "string" && ITEM_ID.test(ref.id) && /^[a-f0-9]{64}$/u.test(ref.version))
+      || edge.from.id === edge.to.id) throw new Error("Invalid project relationship.");
+    return { from: edge.from, relation: edge.relation, to: edge.to, source: edge.source };
+  });
+}
 
 export function projectRoot(rootArg = ".") {
   return path.resolve(String(rootArg || "."));
@@ -46,7 +59,8 @@ function normalizeStore(value) {
     seen.add(id);
     return { id, title, text, tags, updated_at: String(item?.updated_at || "") };
   });
-  return { schema: STORE_SCHEMA, items };
+  const relations = value.relations === undefined ? [] : normalizeRelations(value.relations);
+  return { schema: STORE_SCHEMA, items, ...(relations.length ? { relations } : {}) };
 }
 
 export function readStore(rootArg = ".") {
@@ -62,8 +76,8 @@ export function writeStore(rootArg, value) {
   const normalized = normalizeStore(value);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   assertSafeContextPath(file);
-  const temporary = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(temporary, `${JSON.stringify(normalized, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
+  const temporary = `${file}.${process.pid}.${crypto.randomUUID()}.tmp`;
+  fs.writeFileSync(temporary, `${JSON.stringify(normalized, null, 2)}\n`, { encoding: "utf8", mode: 0o600, flag: "wx" });
   fs.renameSync(temporary, file);
   return { file, store: normalized };
 }
@@ -100,7 +114,9 @@ export function removeItem(rootArg, idArg) {
   const store = readStore(rootArg);
   const next = store.items.filter((item) => item.id !== id);
   if (next.length === store.items.length) throw new Error(`context id not found: ${id}`);
-  writeStore(rootArg, { ...store, items: next });
+  const relations = (store.relations || []).filter((edge) =>
+    ![edge.from, edge.to, edge.source].some((ref) => ref.id === id));
+  writeStore(rootArg, { ...store, items: next, relations });
   return { removed: id };
 }
 

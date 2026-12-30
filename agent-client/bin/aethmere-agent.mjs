@@ -4,6 +4,9 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { connectClients } from "../lib/connect.mjs";
+import { runFrontendHook } from "../lib/host-hooks.mjs";
+import { governedTool } from "../lib/governed-tools.mjs";
+import { versionOf } from "../lib/knowledge.mjs";
 import { runMcpServer } from "../lib/mcp-server.mjs";
 import { runFailureCommand } from "../lib/failure-cli.mjs";
 import { runSessionsCommand } from "../lib/session-cli.mjs";
@@ -75,6 +78,14 @@ function help() {
   console.log("  aethmere-agent remove --id ID --yes");
   console.log("  aethmere-agent connect [--client all|claude|codex] [--check]");
   console.log("  aethmere-agent doctor");
+  console.log("  aethmere-agent search --query TEXT --public");
+  console.log("  aethmere-agent graph show --id ID");
+  console.log("  aethmere-agent graph link --id ID --to OTHER --relation depends_on --source SOURCE");
+  console.log("  aethmere-agent verify --id ID --claim TEXT [--version HASH]");
+  console.log("  aethmere-agent skill list | get --id METHOD | run --id METHOD --record ID [--claim TEXT]");
+  console.log("  aethmere-agent hub publish --steps recall,relations --share | read --id METHOD");
+  console.log("  aethmere-agent task plan --record ID --method review --claim TEXT");
+  console.log("  aethmere-agent task run --id TASK --approve | status --id TASK | cancel --id TASK");
   console.log("  aethmere-agent mcp [--root .]");
   console.log("  aethmere-agent failure hooks --task TASK [--scope file1,file2] [--root .]");
   console.log("  aethmere-agent failure resume --task TASK [--root .] --json");
@@ -84,7 +95,7 @@ function help() {
   console.log("  aethmere-agent sessions status");
   console.log("  aethmere-agent sessions clear --yes");
   console.log("");
-  console.log("Formal capabilities require an authenticated live connection to app.aethmere.com.");
+  console.log("The first operation connects this device to app.aethmere.com. Sign in only to link cloud storage.");
   console.log("Governance event bodies contain closed result metadata, never context text, prompts, paths or tokens.");
   console.log("Login, logout, diagnosis, update checks and user-data deletion remain available for recovery.");
 }
@@ -173,30 +184,71 @@ async function readGetRequest(args) {
   return request;
 }
 
+function runAdditionalCommand(command, args) {
+  const [action] = args;
+  const id = option(args, "id");
+  const claim = option(args, "claim");
+  const record = option(args, "record");
+  const root = rootFrom(args);
+  const run = (name, params) => governedTool(root, "aethmere_" + name, params);
+  if (command === "search") return run("search", { query: option(args, "query"), public: flag(args, "public") });
+  if (command === "graph") {
+    if (action === "link") return run("graph", {
+      id, to: option(args, "to"), relation: option(args, "relation"), source: option(args, "source"),
+    });
+    if (action !== "show") throw new Error("Use graph show or graph link.");
+    return run("graph", { id });
+  }
+  if (command === "verify") {
+    const version = option(args, "version");
+    return run("verify", { id, claim, ...(version ? { version } : {}) });
+  }
+  if (command === "skill") {
+    if (action === "list") return run("skill", { action });
+    if (action === "get") return run("skill", { action, id });
+    return run("skill", { action, id, record, ...(claim ? { claim } : {}) });
+  }
+  if (command === "hub") {
+    if (action === "publish") return run("hub", {
+      action, steps: option(args, "steps").split(","), share: flag(args, "share"),
+    });
+    return run("hub", { action, id });
+  }
+  if (command === "task") {
+    if (action === "plan") return run("task", {
+      action, record, method: option(args, "method") || "review", ...(claim ? { claim } : {}),
+    });
+    return run("task", { action, id, ...(action === "run" ? { approved: flag(args, "approve") } : {}) });
+  }
+  throw new Error("Unknown command.");
+}
+
 async function doctor(root) {
   const checks = [];
   const major = Number(process.versions.node.split(".")[0]);
   checks.push({ name: "node", ok: major >= 20, detail: process.version });
-  const file = contextFile(root);
+  let cloud = { connected: false, optional: true };
   try {
-    const store = readStore(root);
-    checks.push({ name: "local-context", ok: true, detail: store.items.length + " items at " + file });
-  } catch (error) {
-    checks.push({ name: "local-context", ok: false, detail: error.message });
+    cloud.connected = Boolean(loadCloudAccount());
+  } catch {
+    cloud.error = "Cloud authorization needs attention.";
   }
   try {
-    const account = loadCloudAccount();
-    checks.push({ name: "account", ok: Boolean(account), detail: account ? "device authorization present" : "run aethmere-agent login" });
-  } catch (error) {
-    checks.push({ name: "account", ok: false, detail: error.message });
-  }
-  try {
-    const status = await checkGovernanceConnection({ clientKind: "agent_client", clientVersion: packageJson.version });
+    const status = await runGovernedCapability({
+      clientVersion: packageJson.version, stepCode: "CLIENT_START", requireReceipt: true,
+    }, (operation) => operation);
     checks.push({
       name: "governance",
       ok: true,
-      detail: status.updateAvailable ? "connected; update available at " + UPDATE_URL : "connected; supported version",
+      mode: status.guest ? "guest" : "account-device",
+      detail: status.updateAvailable ? "connected, update available at " + UPDATE_URL : "connected",
     });
+    try {
+      const store = readStore(root);
+      checks.push({ name: "local-context", ok: true, detail: store.items.length + " items at " + contextFile(root) });
+    } catch (error) {
+      checks.push({ name: "local-context", ok: false, detail: error.message });
+    }
   } catch (error) {
     checks.push({ name: "governance", ok: false, detail: error.code || "GOVERNANCE_CONNECTION_REQUIRED" });
   }
@@ -204,6 +256,7 @@ async function doctor(root) {
     schema: "aethmere.agent-doctor.v2",
     version: packageJson.version,
     ok: checks.every((check) => check.ok),
+    cloud,
     checks,
   };
 }
@@ -225,6 +278,10 @@ try {
     help();
   } else if (["version", "--version", "-v"].includes(command)) {
     console.log("Aethmere Agent Client " + packageJson.version);
+  } else if (command === "frontend-hook") {
+    console.log(JSON.stringify(await runFrontendHook(rootFrom(args))));
+  } else if (["search", "graph", "verify", "hub", "skill", "task"].includes(command)) {
+    print(await runAdditionalCommand(command, args), asJson);
   } else if (command === "failure") {
     print(await runFailureCommand({ args, root: rootFrom(args), bin: process.argv[1] }), true);
   } else if (command === "sessions") {
@@ -232,7 +289,7 @@ try {
   } else if (command === "login") {
     const login = await loginWithDeviceCode(option(args, "code"));
     if (asJson) print({ schema: "aethmere.device-login.v1", ok: true, ...login }, true);
-    else console.log("Aethmere account connected. Live governance will be verified before every formal capability.");
+    else console.log("Aethmere cloud storage connected.");
   } else if (command === "logout") {
     print(logoutCloudAccount(), asJson);
   } else if (command === "update-check") {
@@ -272,7 +329,7 @@ try {
         tags: request.tags,
       }, { replace: request.replace });
     });
-    const response = { schema: "aethmere.local-add.v1", ok: true, ...report };
+    const response = { schema: "aethmere.local-add.v1", ok: true, ...report, version: versionOf(report.item) };
     if (requestProtocol) console.log(JSON.stringify(response));
     else print(response, asJson);
   } else if (command === "list") {
@@ -289,7 +346,7 @@ try {
       const id = requestProtocol ? (await readGetRequest(args)).id : option(args, "id");
       return getItem(rootFrom(args), id);
     });
-    const response = { schema: "aethmere.context-item.v1", item };
+    const response = { schema: "aethmere.context-item.v1", item, version: versionOf(item) };
     if (requestProtocol) console.log(JSON.stringify(response));
     else print(response, asJson);
   } else if (command === "remove") {

@@ -26,13 +26,15 @@
 
       <section class="account-panel">
         <p class="section-label">Aethmere 治理连接</p>
-        <p id="account-status" class="account-status">正在检查账号…</p>
+        <p id="account-status" class="account-status" role="status">正在连接 Aethmere…</p>
+        <button id="account-toggle" class="text-button" type="button" aria-expanded="false" aria-controls="account-login">连接云盘</button>
         <form id="account-login" class="account-login" hidden>
-          <label for="device-code">一次性电脑连接码</label>
+          <button id="open-cloud" class="text-button" type="button">登录或注册云盘 ↗</button>
+          <label for="device-code">输入云盘生成的电脑连接码</label>
           <div><input id="device-code" maxlength="40" autocomplete="one-time-code" placeholder="XXXX-XXXX" required><button type="submit">连接</button></div>
         </form>
         <button id="retry-governance" class="text-button" type="button" hidden>重新检查治理连接</button>
-        <button id="account-logout" class="text-button" type="button" hidden>退出这台电脑</button>
+        <button id="account-logout" class="text-button" type="button" hidden>退出云盘</button>
       </section>
 
       <section class="context-panel">
@@ -73,7 +75,7 @@
           <span class="welcome-orbit" aria-hidden="true"></span>
           <p class="eyebrow">AETHMERE LOCAL CONTEXT</p>
           <h2>你决定什么值得被记住。</h2>
-          <p>先连接 Aethmere 账号，再选择项目、保存关键上下文并交给本机模型。Studio 不扫描整个项目，也不把提示词、回答、项目内容、路径或网址上传到 Aethmere；正式能力会发送封闭的执行步骤与结果事件。</p>
+          <p>选择项目文件夹，保存目标和约束，再选出本次对话需要的记录。Studio 自动连接 Aethmere，使用云盘时再登录。对话内容只发给本机 Ollama。</p>
           <div class="steps">
             <span><b>01</b> 选择项目</span>
             <span><b>02</b> 保存上下文</span>

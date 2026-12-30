@@ -45,8 +45,8 @@ if (manifest.schema !== "aethmere.agent-studio.public-portable.v1" || manifest.v
 if (manifest.entrypoint !== "Aethmere Agent Studio.exe" || manifest.runtime !== "runtime/electron.exe") {
   throw new Error("portable entrypoint mismatch");
 }
-if (manifest.source !== `https://github.com/kzkz137806/aethmere/tree/v${packageJson.version}/studio`) {
-  throw new Error("portable source tag mismatch");
+if (manifest.source !== "https://aethmere.com/downloads/") {
+  throw new Error("portable distribution URL mismatch");
 }
 if (
   manifest.network?.automatic_external_requests !== true ||
@@ -59,6 +59,7 @@ if (
   manifest.governance?.policy_check_before_capability !== true ||
   manifest.governance?.start_ack_before_capability !== true ||
   manifest.governance?.pending_terminal_flush_before_capability !== true ||
+  manifest.governance?.guest_access !== true ||
   manifest.governance?.minimum_client_version !== "0.12.0" ||
   manifest.governance?.update_url !== "https://aethmere.com/downloads/"
 ) throw new Error("portable governance boundary mismatch");

@@ -4,6 +4,8 @@ const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const device = require("./guest-device.cjs");
+const files = require("./private-files.js");
 const {
   ensureUnredirectedDirectory,
   fsyncDirectoryIfSupported,
@@ -16,7 +18,7 @@ const {
   releaseGovernanceOperationLock,
 } = require("./operation-lock.js");
 
-const EXTENSION_VERSION = "0.12.0";
+const EXTENSION_VERSION = "0.13.0";
 const ACCOUNT_SCHEMA = "aethmere.desktop-account.v1";
 const AETHMERE_APP_ORIGIN = "https://app.aethmere.com";
 const GOVERNANCE_STATUS_SCHEMA = "aethmere.governance-status.v1";
@@ -129,7 +131,7 @@ function loadAccount(home) {
   try {
     value = JSON.parse(readBoundedUtf8FileRecord(file, MAX_ACCOUNT_BYTES).text);
   } catch (error) {
-    if (error?.code === "ENOENT") throw governanceError("Connect this computer to an Aethmere account first.", error, "AUTH_REQUIRED");
+    if (error?.code === "ENOENT") return null;
     throw governanceError("The shared Aethmere account file is unsafe or invalid.", error, "AUTH_REJECTED");
   }
   if (
@@ -153,7 +155,9 @@ async function readBoundedText(response) {
   const declaredValue = response.headers?.get?.("content-length");
   if (declaredValue && !/^\d+$/u.test(declaredValue)) throw new Error("Aethmere returned an invalid Content-Length.");
   const declared = declaredValue ? Number(declaredValue) : 0;
-  if (!Number.isSafeInteger(declared) || declared > MAX_RESPONSE_BYTES) throw new Error("Aethmere response exceeded the safety limit.");
+  if (!Number.isSafeInteger(declared) || declared > MAX_RESPONSE_BYTES) {
+    throw governanceError("Aethmere response exceeded the safety limit.", undefined, "AUTH_REJECTED");
+  }
   if (!response.body) return "";
   const reader = response.body.getReader();
   const chunks = [];
@@ -164,7 +168,7 @@ async function readBoundedText(response) {
     total += value.byteLength;
     if (total > MAX_RESPONSE_BYTES) {
       await reader.cancel();
-      throw new Error("Aethmere response exceeded the safety limit.");
+      throw governanceError("Aethmere response exceeded the safety limit.", undefined, "AUTH_REJECTED");
     }
     chunks.push(value);
   }
@@ -177,9 +181,14 @@ async function readBoundedText(response) {
   return new TextDecoder("utf-8", { fatal: true }).decode(merged);
 }
 
+function deviceOptions(home) {
+  return { directory: accountPaths(home).directory, files, loadAccount: () => loadAccount(home) };
+}
+
 async function governanceRequest(method, { home, fetchImpl, clientVersion, expectedAccountBinding, events = null }) {
-  const account = loadAccount(home);
-  if (account.accountBinding !== expectedAccountBinding) {
+  const enrolling = method === "PUT";
+  const account = enrolling ? null : device.readIdentity(deviceOptions(home));
+  if (!enrolling && (!account || account.accountBinding !== expectedAccountBinding)) {
     throw governanceError("The connected Aethmere account changed during governance.", undefined, "AUTH_REJECTED");
   }
   const controller = new AbortController();
@@ -189,12 +198,13 @@ async function governanceRequest(method, { home, fetchImpl, clientVersion, expec
       method,
       headers: {
         accept: "application/json",
-        authorization: `Bearer ${account.accessToken}`,
-        ...(events ? { "content-type": "application/json", origin: AETHMERE_APP_ORIGIN } : {}),
+        ...(account ? { authorization: `Bearer ${account.accessToken}` } : {}),
+        ...(events || enrolling ? { "content-type": "application/json", origin: AETHMERE_APP_ORIGIN } : {}),
         "x-aethmere-client-kind": "vscode",
         "x-aethmere-client-version": clientVersion,
       },
-      body: events ? JSON.stringify({ events }) : undefined,
+      body: enrolling ? JSON.stringify({ action: "connect", client_kind: "vscode", client_version: clientVersion })
+        : events ? JSON.stringify({ events }) : undefined,
       redirect: "error",
       signal: controller.signal,
     });
@@ -210,7 +220,8 @@ async function governanceRequest(method, { home, fetchImpl, clientVersion, expec
     return payload;
   } catch (error) {
     if (error?.name === "AbortError") throw governanceError("Aethmere governance timed out.", error, "TIMEOUT");
-    throw error;
+    if (error?.code === GOVERNANCE_ERROR_CODE) throw error;
+    throw governanceError("A live Aethmere connection could not be established.", error, governanceReasonForError(error));
   } finally {
     clearTimeout(timer);
   }
@@ -426,7 +437,15 @@ class VscodeGovernance {
     if (!STEP_CODES.has(stepCode) || typeof action !== "function") {
       throw governanceError("The requested governed capability is invalid.", undefined, "INTERNAL_ERROR");
     }
-    const initialAccount = loadAccount(this.home);
+    let initialAccount;
+    try {
+      initialAccount = await device.connect({
+        ...deviceOptions(this.home),
+        enroll: () => governanceRequest("PUT", this),
+      });
+    } catch (error) {
+      throw governanceError("Aethmere could not establish a live device connection.", error, governanceReasonForError(error));
+    }
     const lock = await acquireGovernanceOperationLock({
       home: this.home,
       lockName: "vscode",

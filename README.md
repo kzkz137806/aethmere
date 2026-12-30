@@ -66,32 +66,44 @@ Memory is one of eight parts in Aethmere-OS. Each part governs a different way a
 | Capability | Status |
 |---|---|
 | Full eight-part governance system | Runs inside Aethmere-OS. The service code is private |
-| Search past Claude Code and Codex sessions on your computer | [Agent Client 0.14.0](#search-your-past-sessions), in this repository |
-| Local project context for Codex and Claude Code over MCP | [Agent Client 0.14.0](#install-the-agent-client), in this repository |
-| Account and policy check before each formal client action | Built into Agent Client, Studio and the VS Code extension |
+| Search past Claude Code and Codex sessions on your computer | [Agent Client 0.16.0](#search-your-past-sessions), in this repository |
+| Local project context, evidence checks, and governed tasks over MCP | [Agent Client 0.16.0](#install-the-agent-client), in this repository |
+| Live device and policy check before each formal action | Built into Agent Client, Studio and the VS Code extension |
 | GPM release control | [Paper](https://arxiv.org/abs/2608.12476) and [recorded run](https://aethmere.com/en/research/revoked-state.html) |
 | Over 400 billion tokens processed | [How we counted Codex and Claude Code usage](#over-400-billion-tokens-processed) |
 
 ## Install the Agent Client
 
-You need Node.js 20 or later (22.13 or later for session search) and an Aethmere account. [Create an account](https://app.aethmere.com/apply), choose to connect a computer in your context space, and replace `CODE` with the one-time code shown there.
+Use Node.js 20 or later (22.13 or later for session search). No account is required for local governance, session search, or MCP tools. Run `aethmere-agent doctor` after installation and the device connects to Aethmere automatically; link an [Aethmere account](https://app.aethmere.com/apply) only if you want cloud storage.
 
 ```bash
-npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.14.0.tgz
+npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.16.0.tgz
 aethmere-agent --version
-aethmere-agent login --code CODE
+aethmere-agent doctor
 cd your-project
 aethmere-agent init
 aethmere-agent add --id PROJECT_GOAL --title "Project goal" --text "Add the background you want your AI to retain"
 aethmere-agent list
-aethmere-agent doctor
 aethmere-agent connect --client all --check
 aethmere-agent connect --client all
 ```
 
-A successful login prints `Aethmere account connected. Live governance will be verified before every formal capability.` The `--check` line previews the configuration change, and the last command writes it.
+The `--check` line previews the MCP configuration and frontend/backend review hooks, and the final command writes them while keeping backups of existing config files. Restart Claude Code or Codex after connecting or upgrading so the running MCP process switches to the new version, then approve the hooks when prompted. To link optional cloud storage, sign in at `app.aethmere.com`, open your context space to get a one-time computer code, and run `aethmere-agent login --code CODE`.
 
-After restarting Codex or Claude Code, the agent can list and read the current project's saved context through MCP. The content stays in `.aethmere/context.json` inside the project, and your project files do not need to be uploaded. See the [five-minute quick start](QUICKSTART.md) for the complete guide.
+For any other MCP-compatible host (such as a custom harness or editor), register `aethmere-agent` over stdio:
+
+```json
+{
+  "mcpServers": {
+    "aethmere": {
+      "command": "aethmere-agent",
+      "args": ["mcp", "--root", "/path/to/your-project"]
+    }
+  }
+}
+```
+
+Through MCP, your agent can list and read saved project context, search past sessions, verify quoted claims against current records (`aethmere_verify`), run public keyword search (`aethmere_search`), inspect record links (`aethmere_graph`), and plan or run approved read-only tasks (`aethmere_task`, `aethmere_skill`). Project context stays in `.aethmere/context.json` inside the project, and your files do not need to be uploaded. See the [five-minute quick start](QUICKSTART.md) for the complete guide.
 
 ### Search your past sessions
 
@@ -107,15 +119,15 @@ The first command reads the Claude Code and Codex sessions on this computer. Aft
 
 | Download | Purpose | Install |
 |---|---|---|
-| **Aethmere Agent Client 0.14.0 (`aethmere-agent`)** | Search past sessions, save local project context, and connect both to Codex or Claude Code through MCP | `npm install -g https://aethmere.com/downloads/aethmere-agent-client-0.14.0.tgz` |
-| **Aethmere Studio 0.12.0 (Windows x64)** | Optional visual context management and local Ollama chat | Download [`aethmere-studio-0.12.0-windows-x64.zip`](https://github.com/kzkz137806/aethmere/releases/download/v0.12.0/aethmere-studio-0.12.0-windows-x64.zip) |
-| **VS Code extension 0.12.0** | Save selected text and inspect local context through the Agent Client | Download [`aethmere-vscode-0.12.0.vsix`](https://github.com/kzkz137806/aethmere/releases/download/v0.12.0/aethmere-vscode-0.12.0.vsix) |
+| **Aethmere Agent Client 0.16.0 (`aethmere-agent`)** | Search past sessions, save local project context, verify claims, and connect to MCP hosts | `npm install -g https://aethmere.com/downloads/aethmere-agent-client-0.16.0.tgz` |
+| **Aethmere Studio 0.14.0 (Windows x64)** | Optional visual context management and local Ollama chat | Download [`aethmere-studio-0.14.0-windows-x64.zip`](https://github.com/kzkz137806/aethmere/releases/download/v0.16.0/aethmere-studio-0.14.0-windows-x64.zip) |
+| **VS Code extension 0.13.0** | Save selected text and inspect local context through the Agent Client | Download [`aethmere-vscode-0.13.0.vsix`](https://github.com/kzkz137806/aethmere/releases/download/v0.16.0/aethmere-vscode-0.13.0.vsix) |
 
-Every release file includes a SHA-256 checksum. Studio is an unsigned portable Windows preview. Extract the complete ZIP before running `Aethmere Agent Studio.exe`. Windows may display an “Unknown publisher” warning. Version 0.12.0 requires device authorization and a live connection to `https://app.aethmere.com` before every formal capability. Studio can also contact loopback Ollama at `http://127.0.0.1:11434` after a user requests local-model work. Governance events use a closed schema containing result metadata only. They never include prompts, answers, project content, context text, paths, URLs, IP addresses, user-agent strings, account tokens, or secrets. If authorization, policy, version, or event delivery cannot be verified, the formal capability stops. Source is available in [`studio/`](studio/), [`agent-client/`](agent-client/), and [`vscode/`](vscode/).
+Every release file includes a SHA-256 checksum. Studio is an unsigned portable Windows preview. Extract the complete ZIP before running `Aethmere Agent Studio.exe`. Windows may display an “Unknown publisher” warning. Formal capabilities connect automatically as a governed device to `https://app.aethmere.com` without requiring sign-up, while cloud storage uses a separate account login. Studio can also contact loopback Ollama at `http://127.0.0.1:11434` after a user requests local-model work. Governance events use a closed schema containing result metadata only. They never include prompts, answers, project content, context text, paths, URLs, IP addresses, user-agent strings, account tokens, or secrets. If authorization, policy, version, or event delivery cannot be verified, the formal capability stops. Source is available in [`studio/`](studio/), [`agent-client/`](agent-client/), and [`vscode/`](vscode/).
 
 ## Windows desktop app (optional)
 
-1. Download the Studio ZIP and `.sha256.txt` from the [v0.12.0 release](https://github.com/kzkz137806/aethmere/releases/tag/v0.12.0).
+1. Download the Studio ZIP and `.sha256.txt` from the [v0.16.0 release](https://github.com/kzkz137806/aethmere/releases/tag/v0.16.0) or [aethmere.com/downloads](https://aethmere.com/downloads/).
 2. Verify the SHA-256 checksum, then extract the complete archive instead of moving the EXE by itself.
 3. Run `Aethmere Agent Studio.exe`, select a project, and save context.
 4. To chat with a local model, start Ollama and install at least one model. Context management remains available without Ollama.

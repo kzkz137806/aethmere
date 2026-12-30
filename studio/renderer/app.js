@@ -34,6 +34,7 @@ const elements = {
   openRelease: document.querySelector("#open-release"),
   accountStatus: document.querySelector("#account-status"),
   accountLogin: document.querySelector("#account-login"),
+  accountToggle: document.querySelector("#account-toggle"),
   deviceCode: document.querySelector("#device-code"),
   accountLogout: document.querySelector("#account-logout"),
   retryGovernance: document.querySelector("#retry-governance"),
@@ -66,15 +67,14 @@ function handleError(error) {
 
 function renderAccount() {
   const connected = Boolean(state.account?.connected);
-  const ready = connected && state.governanceReady;
-  elements.accountLogin.hidden = connected;
+  const ready = state.governanceReady;
+  elements.accountToggle.hidden = connected;
+  elements.accountLogin.hidden = connected || elements.accountToggle.getAttribute("aria-expanded") !== "true";
   elements.accountLogout.hidden = !connected;
-  elements.retryGovernance.hidden = !connected || ready;
-  elements.accountStatus.textContent = connected
-    ? ready
-      ? `${state.account.displayName || state.account.email || "已连接"} · 策略已确认`
-      : `${state.account.displayName || state.account.email || "已连接"} · 治理连接不可用`
-    : state.account?.error || "需要一次性连接码才能使用正式能力";
+  elements.retryGovernance.hidden = ready;
+  elements.accountStatus.textContent = ready
+    ? (connected ? "治理已连接 · 云盘已登录" : "治理已连接 · 免注册使用")
+    : "正在连接或等待重试";
   elements.chooseProject.disabled = !ready;
   elements.refreshModels.disabled = !ready;
   elements.modelSelect.disabled = !ready;
@@ -82,7 +82,7 @@ function renderAccount() {
   elements.send.disabled = !ready || state.busy;
   if (!ready) {
     elements.newContext.disabled = true;
-    elements.modelSelect.replaceChildren(new Option("先连接 Aethmere 账号", ""));
+    elements.modelSelect.replaceChildren(new Option("等待 Aethmere 连接", ""));
   } else {
     elements.newContext.disabled = !state.project?.connected;
   }
@@ -238,7 +238,7 @@ async function refreshAccount({ initialize = true } = {}) {
   state.account = await window.aethmere.accountStatus();
   state.governanceReady = false;
   renderAccount();
-  if (initialize && state.account.connected) await initializeConnectedSession();
+  if (initialize) await initializeConnectedSession();
 }
 
 async function sendMessage() {
@@ -325,6 +325,13 @@ elements.copyInstall.addEventListener("click", async () => {
   showNotice("Agent Client 安装命令已复制", "success");
 });
 elements.openRelease.addEventListener("click", () => window.aethmere.openOfficial("downloads"));
+document.querySelector("#open-cloud").addEventListener("click", () => window.aethmere.openOfficial("cloud"));
+elements.accountToggle.addEventListener("click", () => {
+  const open = elements.accountLogin.hidden;
+  elements.accountToggle.setAttribute("aria-expanded", String(open));
+  elements.accountLogin.hidden = !open;
+  if (open) elements.deviceCode.focus();
+});
 elements.accountLogin.addEventListener("submit", async (event) => {
   event.preventDefault();
   const code = elements.deviceCode.value.trim();
@@ -333,21 +340,17 @@ elements.accountLogin.addEventListener("submit", async (event) => {
   try {
     state.account = await window.aethmere.login(code);
     elements.accountLogin.reset();
+    elements.accountToggle.setAttribute("aria-expanded", "false");
     await initializeConnectedSession();
-    showNotice("这台电脑已连接 Aethmere 治理服务", "success");
+    showNotice("已连接云盘", "success");
   } catch (error) { handleError(error); }
   finally { elements.deviceCode.disabled = false; }
 });
 elements.accountLogout.addEventListener("click", async () => {
   try {
     state.account = await window.aethmere.logout();
-    state.governanceReady = false;
-    state.governance = null;
-    state.project = null;
-    state.selected.clear();
-    renderAccount();
-    renderProject();
-    showNotice("已移除这台电脑的 Aethmere 授权", "success");
+    await initializeConnectedSession();
+    showNotice("已退出云盘", "success");
   } catch (error) { handleError(error); }
 });
 elements.retryGovernance.addEventListener("click", async () => {

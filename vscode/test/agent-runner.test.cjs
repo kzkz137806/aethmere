@@ -21,7 +21,7 @@ function temporary(t) {
   return directory;
 }
 
-function createPackage(base, { name = "aethmere-agent", version = "0.12.0", entryName = "aethmere-agent.mjs" } = {}) {
+function createPackage(base, { name = "aethmere-agent", version = "0.15.0", entryName = "aethmere-agent.mjs" } = {}) {
   const packageRoot = path.join(base, "node_modules", "aethmere-agent");
   const entry = path.join(packageRoot, "bin", entryName);
   fs.mkdirSync(path.dirname(entry), { recursive: true });
@@ -57,7 +57,7 @@ function append(input = "") {
 }
 if (args.includes("--version")) {
   append();
-  process.stdout.write((process.env.AGENT_TEST_VERSION || "Aethmere Agent Client 0.12.0") + "\\n");
+  process.stdout.write((process.env.AGENT_TEST_VERSION || "Aethmere Agent Client 0.15.0") + "\\n");
 } else if (args.includes("--request-stdin")) {
   if (mode === "bad-ready") {
     process.stdout.write('{"schema":"wrong","ready":true}\\n');
@@ -96,23 +96,23 @@ function fakeRunner(script, environment) {
       command: process.execPath,
       argsPrefix: [script],
       env: { ELECTRON_RUN_AS_NODE: "1" },
-      packageVersion: "0.12.0",
+      packageVersion: "0.15.0",
     }),
   });
 }
 
 test("semantic version verification is exact and fail closed", () => {
-  assert.equal(assertSupportedVersion("Aethmere Agent Client 0.12.0\n"), "0.12.0");
+  assert.equal(assertSupportedVersion("Aethmere Agent Client 0.15.0\n"), "0.15.0");
   assert.equal(assertSupportedVersion("Aethmere Agent Client 1.0.0+build.4"), "1.0.0+build.4");
   for (const output of [
-    "Aethmere Agent Client 0.11.9",
-    "Aethmere Agent Client 0.12.0-beta.1",
-    "Aethmere Agent Client 00.12.0",
-    "Aethmere Agent Client 0.12.0\nnoise",
-    "0.12.0",
+    "Aethmere Agent Client 0.14.9",
+    "Aethmere Agent Client 0.15.0-beta.1",
+    "Aethmere Agent Client 00.15.0",
+    "Aethmere Agent Client 0.15.0\nnoise",
+    "0.15.0",
     "",
   ]) assert.throws(() => assertSupportedVersion(output), (error) => error.message.includes(UPDATE_URL) || error.code === "AGENT_VERSION_UNSUPPORTED");
-  assert.throws(() => assertSupportedVersion("Aethmere Agent Client 0.12.1", "0.12.0"), { code: "AGENT_VERSION_INVALID" });
+  assert.throws(() => assertSupportedVersion("Aethmere Agent Client 0.15.1", "0.15.0"), { code: "AGENT_VERSION_INVALID" });
 });
 
 test("Windows resolution rejects executables and invokes only a verified npm package entry", (t) => {
@@ -128,9 +128,9 @@ test("Windows resolution rejects executables and invokes only a verified npm pac
     command: "verified-node",
     argsPrefix: [entry],
     env: { ELECTRON_RUN_AS_NODE: "1" },
-    packageVersion: "0.12.0",
+    packageVersion: "0.15.0",
   });
-  createPackage(path.join(directory, "old"), { version: "0.11.9" });
+  createPackage(path.join(directory, "old"), { version: "0.14.9" });
   assert.equal(invocationFromWindowsCandidates([path.join(directory, "old", "aethmere-agent.cmd")], "verified-node"), null);
 });
 
@@ -143,7 +143,7 @@ test("POSIX resolution rejects arbitrary PATH programs and binds the package bin
   const invocation = invocationFromPosixCandidates([entry], "verified-node");
   assert.equal(invocation.command, "verified-node");
   assert.deepEqual(invocation.argsPrefix, [entry]);
-  assert.equal(invocation.packageVersion, "0.12.0");
+  assert.equal(invocation.packageVersion, "0.15.0");
 });
 
 test("formal calls verify version first, disable shell, sanitize overrides, and keep stdin out of argv", async (t) => {
@@ -222,7 +222,7 @@ test("unsupported Agent versions stop before the formal action", async (t) => {
   const directory = temporary(t);
   const log = path.join(directory, "old.jsonl");
   const script = createFakeAgent(directory);
-  const runner = fakeRunner(script, { ...process.env, AGENT_TEST_LOG: log, AGENT_TEST_VERSION: "Aethmere Agent Client 0.11.9" });
+  const runner = fakeRunner(script, { ...process.env, AGENT_TEST_LOG: log, AGENT_TEST_VERSION: "Aethmere Agent Client 0.14.9" });
   await assert.rejects(runner.formal(["list", "--json"], { cwd: directory }), { code: "AGENT_VERSION_UNSUPPORTED" });
   const records = fs.readFileSync(log, "utf8").trim().split(/\r?\n/u).map(JSON.parse);
   assert.deepEqual(records.map((record) => record.args), [["--version"]]);

@@ -57,6 +57,7 @@ body { color: var(--ink); background: var(--paper); }
 .privacy-line span { display: inline-block; width: 7px; height: 7px; margin-right: 6px; background: var(--mint); border-radius: 50%; box-shadow: 0 0 0 4px rgba(121,211,183,.12); }
 .text-button { display: block; width: 100%; padding: 6px 0; color: rgba(255,255,255,.72); background: transparent; border: 0; text-align: left; font-size: 11px; }
 .text-button:hover { color: var(--mint); }
+.account-panel [hidden] { display: none; }
 
 .workspace { position: relative; display: grid; grid-template-rows: auto auto minmax(0,1fr) auto; min-width: 0; background-image: linear-gradient(rgba(13,48,42,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(13,48,42,.045) 1px, transparent 1px); background-size: 54px 54px; }
 .topbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 36px; padding: 28px 38px 22px; background: rgba(243,240,232,.9); border-bottom: 1px solid var(--line); backdrop-filter: blur(14px); }

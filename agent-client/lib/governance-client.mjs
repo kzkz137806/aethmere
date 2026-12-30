@@ -5,7 +5,8 @@ import path from "node:path";
 import {
   cloudPaths,
   fetchGovernanceStatus,
-  loadCloudAccount,
+  connectGovernanceDevice,
+  readGovernanceIdentity,
   postGovernanceEvents,
 } from "./cloud-client.mjs";
 import {
@@ -25,18 +26,20 @@ export const GOVERNANCE_EVENT_SCHEMA = "aethmere.client-behavior.v1";
 export const GOVERNANCE_POLICY_DIGEST = "76d79b04705333ce60764488c8923ee25a24dae9e5d17a8fc08b67c14a033285";
 export const GOVERNANCE_ERROR_CODE = "GOVERNANCE_CONNECTION_REQUIRED";
 export const UPDATE_URL = "https://aethmere.com/downloads/";
+export const CLIENT_VERSION = "0.16.0";
 
 const CLIENT_KINDS = new Set(["agent_client", "studio", "vscode"]);
 const PLATFORM_FAMILIES = new Set(["windows", "macos", "linux", "unknown"]);
 const STEP_CODES = new Set([
   "CLIENT_START", "GOVERNANCE_CONNECT", "MEMORY_RECALL", "MEMORY_GET",
-  "CHAT", "LOCAL_CANDIDATE_READY",
+  "CHAT", "LOCAL_CANDIDATE_READY", "SEARCH", "AGENT_RUN",
+  "SKILL_FETCH", "SKILL_LIST", "SKILL_OUTCOME", "DISCIPLINE_CONTEXT",
 ]);
-const OUTCOMES = new Set(["started", "success", "failure", "blocked", "cancelled"]);
+const OUTCOMES = new Set(["started", "success", "failure", "blocked", "cancelled", "abstained"]);
 const REASON_CODES = new Set([
   "NONE", "NETWORK_UNAVAILABLE", "TLS_REJECTED", "AUTH_REQUIRED", "AUTH_REJECTED",
   "POLICY_MISMATCH", "VERSION_UNSUPPORTED", "CAPABILITY_NOT_ENTITLED", "RATE_LIMITED",
-  "MODEL_UNAVAILABLE", "TIMEOUT", "USER_CANCELLED", "INTERNAL_ERROR",
+  "MODEL_UNAVAILABLE", "TIMEOUT", "USER_CANCELLED", "INTERNAL_ERROR", "SEARCH_NO_EVIDENCE",
 ]);
 const DURATION_BUCKETS = new Set(["lt_250ms", "250ms_1s", "1_5s", "5_30s", "30_120s", "gte_120s", "unknown"]);
 const EVENT_FIELDS = new Set([
@@ -146,7 +149,7 @@ export function buildGovernanceEvent({
   flowId = crypto.randomUUID(),
   sequence = 0,
   clientKind = "agent_client",
-  clientVersion = "0.12.0",
+  clientVersion = CLIENT_VERSION,
   platformFamily = normalizePlatform(),
   stepCode,
   outcome,
@@ -305,13 +308,12 @@ function fullyAcknowledged(response, expected, { allowDuplicate = false } = {}) 
 export async function checkGovernanceConnection({
   home,
   clientKind = "agent_client",
-  clientVersion = "0.12.0",
+  clientVersion = CLIENT_VERSION,
 } = {}) {
   let status;
   let account;
   try {
-    account = loadCloudAccount(home);
-    if (!account) throw new Error("connect this computer to an Aethmere account first");
+    account = await connectGovernanceDevice({ home, clientKind, clientVersion });
     status = await fetchGovernanceStatus({
       home,
       clientKind,
@@ -348,6 +350,7 @@ export async function checkGovernanceConnection({
     minimumClientVersion: minimum[clientKind],
     latestClientVersion: latest[clientKind],
     updateAvailable: compareSemver(clientVersion, latest[clientKind]) < 0,
+    guest: account.scope === "governance",
     accountBinding: account.accountBinding,
   };
 }
@@ -355,20 +358,17 @@ export async function checkGovernanceConnection({
 export async function flushGovernanceOutbox({
   home,
   clientKind = "agent_client",
-  clientVersion = "0.12.0",
+  clientVersion = CLIENT_VERSION,
   accountBinding,
 } = {}) {
-  const account = loadCloudAccount(home);
-  const expectedBinding = accountBinding || account?.accountBinding;
-  if (!account || account.accountBinding !== expectedBinding) {
-    throw governanceError("Connect the account that owns the pending terminal-event spool.");
-  }
+  const account = readGovernanceIdentity(home, accountBinding);
+  const expectedBinding = account.accountBinding;
   let flushed = 0;
   for (let round = 0; round < MAX_FLUSH_ROUNDS; round += 1) {
     const snapshot = listSpool(home);
     if (!snapshot.length) return { flushed };
     if (snapshot.some((record) => record.entry.account_binding !== expectedBinding)) {
-      throw governanceError("The terminal-event spool belongs to a different account; formal capabilities remain blocked.");
+      throw governanceError("The terminal-event spool belongs to a different account or device; formal capabilities remain blocked.");
     }
     if (snapshot.some((record) => record.entry.event.client_kind !== clientKind)) {
       throw governanceError("The terminal-event spool belongs to a different client; formal capabilities remain blocked.");
@@ -397,12 +397,14 @@ export async function flushGovernanceOutbox({
 export async function beginGovernedOperation({
   home,
   clientKind = "agent_client",
-  clientVersion = "0.12.0",
+  clientVersion = CLIENT_VERSION,
   stepCode,
 } = {}) {
-  const initialAccount = loadCloudAccount(home);
-  if (!initialAccount) {
-    throw governanceError("Connect this computer to an Aethmere account before using a formal capability.");
+  let initialAccount;
+  try {
+    initialAccount = await connectGovernanceDevice({ home, clientKind, clientVersion });
+  } catch (error) {
+    throw governanceError("Could not establish a live Aethmere governance connection.", error);
   }
   const lock = await acquireGovernanceOperationLock({
     home,
@@ -445,6 +447,7 @@ export async function beginGovernedOperation({
       ...event,
       startedAtMs: Date.now(),
       updateAvailable: status.updateAvailable,
+      guest: status.guest,
       accountBinding: status.accountBinding,
     };
     operationLocks.set(operation, lock);
@@ -509,7 +512,7 @@ export async function runGovernedCapability(options, action) {
   const operation = await beginGovernedOperation(options);
   let result;
   try {
-    result = await action();
+    result = await action(operation);
   } catch (error) {
     await finishGovernedOperation(operation, {
       home: options.home,
@@ -518,7 +521,15 @@ export async function runGovernedCapability(options, action) {
     });
     throw error;
   }
-  await finishGovernedOperation(operation, { home: options.home, outcome: "success", reasonCode: "NONE" });
+  const abstained = result?.outcome === "insufficient_evidence" || result?.outcome === "abstained";
+  const terminal = await finishGovernedOperation(operation, {
+    home: options.home,
+    outcome: abstained ? "abstained" : "success",
+    reasonCode: abstained ? "SEARCH_NO_EVIDENCE" : "NONE",
+  });
+  if (terminal.queued && options.requireReceipt) {
+    throw governanceError("The result is pending server acknowledgement. Run doctor to retry delivery.");
+  }
   return result;
 }
 

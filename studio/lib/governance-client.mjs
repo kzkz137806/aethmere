@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { accountPaths, appRequest, loadAccount } from "./account-client.mjs";
+import { accountPaths, appRequest, connectGovernanceDevice, readGovernanceIdentity } from "./account-client.mjs";
 import {
   ensureUnredirectedDirectory,
   fsyncDirectoryIfSupported,
@@ -290,14 +290,13 @@ export async function checkGovernanceConnection({ home = defaultHome(), fetchImp
   let status;
   let account;
   try {
-    account = loadAccount(home);
-    if (!account) throw new Error("这台电脑尚未连接 Aethmere 账号。");
+    account = await connectGovernanceDevice({ home, fetchImpl, clientVersion });
     status = await appRequest("/api/governance", {
       method: "GET",
       headers: { "x-aethmere-client-kind": "studio", "x-aethmere-client-version": clientVersion },
     }, { home, fetchImpl, expectedAccountBinding: account.accountBinding });
   }
-  catch (error) { throw governanceError("无法建立实时的第一方治理连接，请检查网络与账号授权。", error, governanceReasonForError(error)); }
+  catch (error) { throw governanceError("无法连接 Aethmere，请检查网络后重试。", error, governanceReasonForError(error)); }
   const minimumVersions = versionMap(status, "minimumClientVersions");
   const latestVersions = versionMap(status, "latestClientVersions");
   if (
@@ -305,11 +304,12 @@ export async function checkGovernanceConnection({ home = defaultHome(), fetchImp
     status.policyDigest !== GOVERNANCE_POLICY_DIGEST || status.eventSchema !== GOVERNANCE_EVENT_SCHEMA || status.rawContentAccepted !== false ||
     !minimumVersions || !latestVersions || status.updateUrl !== UPDATE_URL
   ) throw governanceError("服务器治理策略与当前客户端不兼容，请更新客户端。", undefined, "POLICY_MISMATCH");
-  return { ...status, ...versionMetadata(minimumVersions, latestVersions, clientVersion), accountBinding: account.accountBinding };
+  return { ...status, ...versionMetadata(minimumVersions, latestVersions, clientVersion),
+    guest: account.scope === "governance", accountBinding: account.accountBinding };
 }
 
 export async function flushGovernanceOutbox({ home = defaultHome(), fetchImpl = fetch, accountBinding = "" } = {}) {
-  const account = loadAccount(home);
+  const account = readGovernanceIdentity(home);
   const expectedBinding = accountBinding || account?.accountBinding || "";
   if (!account || account.accountBinding !== expectedBinding) throw governanceError("请连接拥有待发治理终态的 Aethmere 账号。", undefined, "AUTH_REJECTED");
   let flushed = 0;
@@ -333,8 +333,12 @@ export async function flushGovernanceOutbox({ home = defaultHome(), fetchImpl = 
 }
 
 export async function beginGovernedOperation({ home = defaultHome(), fetchImpl = fetch, clientVersion, stepCode } = {}) {
-  const initialAccount = loadAccount(home);
-  if (!initialAccount) throw governanceError("这台电脑尚未连接 Aethmere 账号。", undefined, "AUTH_REQUIRED");
+  let initialAccount;
+  try {
+    initialAccount = await connectGovernanceDevice({ home, fetchImpl, clientVersion });
+  } catch (error) {
+    throw governanceError("无法连接 Aethmere，请检查网络后重试。", error, governanceReasonForError(error));
+  }
   const lock = await acquireGovernanceOperationLock({
     home,
     lockName: "studio",

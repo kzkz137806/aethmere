@@ -24,7 +24,25 @@ export function regularFileIdentity(file) {
   if (!stat.isFile() || stat.isSymbolicLink()) {
     throw new Error("Aethmere private file is not a regular file.");
   }
-  return { dev: stat.dev, ino: stat.ino };
+  return pathIdentity(file, stat);
+}
+
+function pathIdentity(file, stat) {
+  // In some Windows Node builds lstat returns dev=0 even on NTFS. Resolve
+  // the volume from an open handle and check both path snapshots against it.
+  if (process.platform !== "win32" || stat.dev !== 0n) return { dev: stat.dev, ino: stat.ino };
+  const fd = fs.openSync(file, fs.constants.O_RDONLY);
+  try {
+    const opened = fs.fstatSync(fd, { bigint: true });
+    const current = fs.lstatSync(file, { bigint: true });
+    if (!opened.isFile() || !current.isFile() || current.isSymbolicLink()
+      || opened.ino === 0n || opened.ino !== stat.ino || !sameFileIdentity(stat, current)) {
+      throw new Error("Aethmere private file identity changed while opening.");
+    }
+    return { dev: opened.dev, ino: opened.ino };
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 export function readBoundedRegularFileRecord(file, maximumBytes) {
@@ -36,6 +54,7 @@ export function readBoundedRegularFileRecord(file, maximumBytes) {
   ) {
     throw new Error("Aethmere private file is not a bounded regular file.");
   }
+  const expected = pathIdentity(file, before);
   let descriptor;
   try {
     descriptor = fs.openSync(file, fs.constants.O_RDONLY);
@@ -43,7 +62,7 @@ export function readBoundedRegularFileRecord(file, maximumBytes) {
     if (
       !opened.isFile() ||
       opened.size > BigInt(maximumBytes) ||
-      !sameFileIdentity(before, opened)
+      !sameFileIdentity(expected, opened)
     ) {
       throw new Error("Aethmere private file identity changed while opening.");
     }

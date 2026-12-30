@@ -1,4 +1,4 @@
-# Aethmere Agent Client (0.14.0)
+# Aethmere Agent Client (0.16.0)
 
 This is the public, auditable CLI and MCP connector for user-owned project context and for searching past Claude Code and Codex sessions on your own computer.
 
@@ -11,7 +11,7 @@ The Agent Client is a governed online client. Before any formal context capabili
 3. receive an acknowledgement for a closed started event;
 4. send a terminal result event after the local capability finishes.
 
-If a terminal event cannot be delivered, it is kept in a private local outbox. The next formal capability is blocked until that outbox is acknowledged. Logging out removes the device authorization but does not erase pending terminal events. Each local outbox entry is bound to the SHA-256 hash of the service-provided stable account ID: signing back into the same account can resume delivery, while a different account fails closed instead of receiving another account's event. The raw account ID is not stored in the account file or outbox. Missing accounts, network failures, policy mismatches and unsupported versions fail closed before project context is read or changed.
+The first operation automatically requests a device grant. The CLI, Studio and VS Code share that grant in `~/.aethmere/governance-device.json`. A linked account uses a separate file. Existing account-bound installations can continue with their original device authorization. Each pending receipt stays bound to the identity that created it. The next operation waits until those receipts are accepted.
 
 The event body contains only the documented closed fields: client/version/platform family, capability step, result/reason code, coarse duration/attempt/day buckets and random flow IDs. It does not contain prompts, context text, answers, project files, paths, URLs, IP fields, User-Agent fields, account tokens or secrets. Normal network infrastructure can still observe connection metadata; this statement describes the governance event body and stored event schema.
 
@@ -21,17 +21,14 @@ Login, logout, connection diagnosis, update checks and explicit user-data deleti
 
 Node.js 20 or newer is required. Session search needs 22.13 or newer.
 
-    npm install -g https://aethmere.com/downloads/aethmere-agent-client-0.14.0.tgz
+    npm install -g https://aethmere.com/downloads/aethmere-agent-client-0.16.0.tgz
     aethmere-agent --version
 
-In the Aethmere web app, generate a one-time computer connection code, then run:
-
-    aethmere-agent login --code YOUR_CODE
     aethmere-agent doctor
 
-The normal login success message is:
+After installation, run `aethmere-agent doctor`. The device connects to Aethmere automatically. Continue when the governance check returns `ok: true`. Use [cloud storage](https://app.aethmere.com/apply) only if you want to link an account.
 
-    Aethmere account connected. Live governance will be verified before every formal capability.
+To link cloud storage, sign in, choose Connect computer and run `aethmere-agent login --code YOUR_CODE`. Use `aethmere-agent logout` to unlink the local account.
 
 ## Use
 
@@ -44,6 +41,20 @@ The normal login success message is:
     aethmere-agent connect --client all
 
 Project context remains in .aethmere/context.json. Context content is not placed in governance event bodies.
+
+## Review evidence and run a task
+
+    aethmere-agent skill list
+    aethmere-agent verify --id PROJECT_GOAL --claim "The durable project goal"
+    aethmere-agent task plan --record PROJECT_GOAL --method review --claim "The durable project goal"
+    aethmere-agent task run --id TASK_ID --approve
+    aethmere-agent task status --id TASK_ID
+
+Review the plan before replacing TASK_ID with the returned ID. A changed record needs a new plan. Verification checks the quoted text, its version and recorded conflicts. A missing or disputed source returns an abstention.
+
+Use `graph link` to record a relationship and its source, then `graph show` to see its dependencies. Share only method steps with `hub publish --steps recall,relations --share`. Use `search --query "public topic" --public` to send the chosen public keywords to the search service.
+
+Run `aethmere-agent connect --client all --check` to review the MCP configuration and review hooks. After you connect, restart the host and approve the hooks. Frontend tasks receive layout and interaction checks. Backend tasks receive checks for concurrent retries, transaction failures and duplicate writes. The device reports the review step and its outcome. Your prompt and file paths stay out of those reports.
 
 ## Search past sessions
 

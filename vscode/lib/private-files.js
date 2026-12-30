@@ -22,7 +22,25 @@ function ensureUnredirectedDirectory(directory, { create = false } = {}) {
 function regularFileIdentity(file) {
   const stat = fs.lstatSync(file, { bigint: true });
   if (!stat.isFile() || stat.isSymbolicLink()) throw new Error("Aethmere 私有文件不是普通文件。");
-  return { dev: stat.dev, ino: stat.ino };
+  return pathIdentity(file, stat);
+}
+
+function pathIdentity(file, stat) {
+  // In some Windows Node builds lstat returns dev=0 even on NTFS. Resolve
+  // the volume from an open handle and check both path snapshots against it.
+  if (process.platform !== "win32" || stat.dev !== 0n) return { dev: stat.dev, ino: stat.ino };
+  const fd = fs.openSync(file, fs.constants.O_RDONLY);
+  try {
+    const opened = fs.fstatSync(fd, { bigint: true });
+    const current = fs.lstatSync(file, { bigint: true });
+    if (!opened.isFile() || !current.isFile() || current.isSymbolicLink()
+      || opened.ino === 0n || opened.ino !== stat.ino || !sameFileIdentity(stat, current)) {
+      throw new Error("Aethmere private file identity changed while opening.");
+    }
+    return { dev: opened.dev, ino: opened.ino };
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
 function readBoundedRegularFileRecord(file, maximumBytes) {
@@ -30,11 +48,12 @@ function readBoundedRegularFileRecord(file, maximumBytes) {
   if (!before.isFile() || before.isSymbolicLink() || before.size > BigInt(maximumBytes)) {
     throw new Error("Aethmere 私有文件不安全或超过大小上限。");
   }
+  const expected = pathIdentity(file, before);
   let descriptor;
   try {
     descriptor = fs.openSync(file, fs.constants.O_RDONLY);
     const opened = fs.fstatSync(descriptor, { bigint: true });
-    if (!opened.isFile() || opened.size > BigInt(maximumBytes) || !sameFileIdentity(before, opened)) {
+    if (!opened.isFile() || opened.size > BigInt(maximumBytes) || !sameFileIdentity(expected, opened)) {
       throw new Error("Aethmere 私有文件在打开时发生变化。");
     }
     const output = Buffer.allocUnsafe(maximumBytes + 1);

@@ -66,32 +66,44 @@ GPM（Governed Persistent Memory，受治理的持久记忆）在放行一条事
 | 能力 | 状态 |
 |---|---|
 | 完整的八部分治理系统 | 在识宙系统内运行，服务端代码不公开 |
-| 搜索自己电脑上 Claude Code 和 Codex 的历史会话 | [Agent Client 0.14.0](#搜索历史会话)，就在本仓库 |
-| 通过 MCP 给 Codex 和 Claude Code 提供本地项目上下文 | [Agent Client 0.14.0](#安装-agent-client)，就在本仓库 |
-| 客户端每次正式操作前核对账号和策略 | Agent Client、Studio 和 VS Code 插件都已内置 |
+| 搜索自己电脑上 Claude Code 和 Codex 的历史会话 | [Agent Client 0.16.0](#搜索历史会话)，就在本仓库 |
+| 通过 MCP 提供本地项目上下文、证据核验与受治理任务 | [Agent Client 0.16.0](#安装-agent-client)，就在本仓库 |
+| 客户端每次正式操作前核对设备授权和策略 | Agent Client、Studio 和 VS Code 插件都已内置 |
 | GPM 放行控制 | 可看[论文](https://arxiv.org/abs/2608.12476)和[实录](https://aethmere.com/research/revoked-state.html) |
 | 累计处理超过 4000 亿 Token | [查看 Codex 和 Claude Code 的用量统计方法](#累计处理超过-4000-亿-token) |
 
 ## 安装 Agent Client
 
-需要 Node.js 20 或更高版本（搜索历史会话要 22.13 以上），以及一个识宙账号。先[注册账号](https://app.aethmere.com/apply)，在你的上下文空间里选择连接电脑，再用页面给出的一次性连接码替换 `CODE`。
+需要 Node.js 20 或更高版本（搜索历史会话要 22.13 以上）。本地治理、历史会话搜索和 MCP 工具都不需要注册账号，安装后运行 `aethmere-agent doctor` 即可自动连接服务器；只有需要使用云盘时才需要[注册识宙账号](https://app.aethmere.com/apply)。
 
 ```bash
-npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.14.0.tgz
+npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.16.0.tgz
 aethmere-agent --version
-aethmere-agent login --code CODE
+aethmere-agent doctor
 cd your-project
 aethmere-agent init
 aethmere-agent add --id PROJECT_GOAL --title "项目目标" --text "写入你希望 AI 长期接得上的背景"
 aethmere-agent list
-aethmere-agent doctor
 aethmere-agent connect --client all --check
 aethmere-agent connect --client all
 ```
 
-登录成功会显示：`Aethmere account connected. Live governance will be verified before every formal capability.` 带 `--check` 的那条命令只预览配置改动，最后一条才写入。
+`--check` 只预览 MCP 和前后端评审钩子的配置，最后一条命令会先保留旧配置备份再写入。接入或升级 Agent Client 后，请重启 Claude Code、Codex 或你的 MCP 宿主，让常驻的 MCP 进程切到新版本，并按提示确认钩子。如果需要使用云盘，登录 `app.aethmere.com` 后在上下文空间里生成一次性连接码，再运行 `aethmere-agent login --code CODE`。
 
-重启 Codex 或 Claude Code 后，AI 就能通过 MCP 列出和读取当前项目里保存的上下文。内容放在项目目录下的 `.aethmere/context.json`，项目文件不必上传。完整步骤见[五分钟快速开始](QUICKSTART.md)。
+如果使用其他支持 stdio MCP 的客户端或自建 Agent 宿主，可直接加入下面的配置：
+
+```json
+{
+  "mcpServers": {
+    "aethmere": {
+      "command": "aethmere-agent",
+      "args": ["mcp", "--root", "/path/to/your-project"]
+    }
+  }
+}
+```
+
+接入后，AI 可以通过 MCP 读写本地项目上下文、搜索历史会话，也可以用 `aethmere_verify` 按现行记录核验论断、用 `aethmere_search` 发起公开关键词检索、用 `aethmere_graph` 查记录关系，或通过 `aethmere_skill` 和 `aethmere_task` 规划并运行经确认的只读任务。项目上下文留在当前目录的 `.aethmere/context.json`，项目文件不必上传。完整步骤见[五分钟快速开始](QUICKSTART.md)。
 
 ### 搜索历史会话
 
@@ -107,15 +119,15 @@ aethmere-agent sessions read --id 58213
 
 | 下载 | 用途 | 安装 |
 |---|---|---|
-| **Aethmere Agent Client 0.14.0（`aethmere-agent`）** | 搜索历史会话，保存本地项目上下文，并通过 MCP 接入 Codex 或 Claude Code | `npm install -g https://aethmere.com/downloads/aethmere-agent-client-0.14.0.tgz` |
-| **Aethmere Studio 0.12.0（Windows x64）** | 可选的可视化上下文管理 + 本机 Ollama 对话 | 下载 [`aethmere-studio-0.12.0-windows-x64.zip`](https://github.com/kzkz137806/aethmere/releases/download/v0.12.0/aethmere-studio-0.12.0-windows-x64.zip) |
-| **VS Code 插件 0.12.0** | 通过 Agent Client 保存选中文字、查看本地上下文 | 下载 [`aethmere-vscode-0.12.0.vsix`](https://github.com/kzkz137806/aethmere/releases/download/v0.12.0/aethmere-vscode-0.12.0.vsix) |
+| **Aethmere Agent Client 0.16.0（`aethmere-agent`）** | 搜索历史会话，保存本地项目上下文，核验论断并通过 MCP 接入 AI 客户端 | `npm install -g https://aethmere.com/downloads/aethmere-agent-client-0.16.0.tgz` |
+| **Aethmere Studio 0.14.0（Windows x64）** | 可选的可视化上下文管理 + 本机 Ollama 对话 | 下载 [`aethmere-studio-0.14.0-windows-x64.zip`](https://github.com/kzkz137806/aethmere/releases/download/v0.16.0/aethmere-studio-0.14.0-windows-x64.zip) |
+| **VS Code 插件 0.13.0** | 通过 Agent Client 保存选中文字、查看本地上下文 | 下载 [`aethmere-vscode-0.13.0.vsix`](https://github.com/kzkz137806/aethmere/releases/download/v0.16.0/aethmere-vscode-0.13.0.vsix) |
 
-所有发行文件同时提供 SHA-256。Studio 是未签名的 Windows 便携预览版：请先完整解压 ZIP，再运行 `Aethmere Agent Studio.exe`；Windows 可能显示“未知发布者”。0.12.0 的每次正式能力都必须先完成设备授权，并在线连接 `https://app.aethmere.com`；用户主动调用本机模型时，Studio 还会访问 `http://127.0.0.1:11434` 的 Ollama。治理事件采用封闭字段，只包含客户端、版本、平台、策略摘要、步骤、结果、结构化原因、粗粒度耗时／次数／日期桶和随机事件标识，不包含提示词、回答、项目内容、上下文正文、路径、URL、IP、User-Agent、账号令牌或密钥。授权、策略、版本或事件送达无法验证时，正式能力停止。源码见 [`studio/`](studio/)、[`agent-client/`](agent-client/) 和 [`vscode/`](vscode/)。
+所有发行文件同时提供 SHA-256。Studio 是未签名的 Windows 便携预览版，请先完整解压 ZIP 再运行 `Aethmere Agent Studio.exe`，Windows 可能显示“未知发布者”。每次正式操作都会自动以设备授权在线连接 `https://app.aethmere.com`，不需要先注册账号，云盘才需要单独登录账号。用户主动调用本机模型时，Studio 还会访问 `http://127.0.0.1:11434` 的 Ollama。治理事件采用封闭字段，只包含客户端、版本、平台、策略摘要、步骤、结果、结构化原因、粗粒度耗时／次数／日期桶和随机事件标识，不包含提示词、回答、项目内容、上下文正文、路径、URL、IP、User-Agent、账号令牌或密钥。授权、策略、版本或事件送达无法验证时，正式能力停止。源码见 [`studio/`](studio/)、[`agent-client/`](agent-client/) 和 [`vscode/`](vscode/)。
 
 ## Windows 桌面端（可选）
 
-1. 从 [v0.12.0 Release](https://github.com/kzkz137806/aethmere/releases/tag/v0.12.0) 下载 Studio ZIP 和 `.sha256.txt`；
+1. 从 [v0.16.0 Release](https://github.com/kzkz137806/aethmere/releases/tag/v0.16.0) 或[官网下载页](https://aethmere.com/downloads/)下载 Studio ZIP 和 `.sha256.txt`；
 2. 校验 SHA-256 后完整解压，不要单独移动 EXE；
 3. 双击 `Aethmere Agent Studio.exe`，选择项目并保存上下文；
 4. 如需本机对话，先启动 Ollama 并安装至少一个模型。没有 Ollama 时，上下文管理仍可使用。

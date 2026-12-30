@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loginWithDeviceCode, logoutAccount, publicAccountStatus } from "./lib/account-client.mjs";
+import { frontendRequest, FRONTEND_REVIEW } from "./lib/frontend-review.mjs";
+import { backendRequest, BACKEND_REVIEW } from "./lib/backend-review.mjs";
 import { readBoundedText } from "./lib/bounded-response.mjs";
 import { contextFile, getItem, listSummaries, removeItem, saveItem, selectedContext } from "./lib/context-store.mjs";
 import { checkGovernanceConnection, runGovernedCapability, STUDIO_MINIMUM_VERSION, UPDATE_URL } from "./lib/governance-client.mjs";
@@ -19,11 +21,12 @@ const PUBLIC_SYSTEM_MESSAGE = [
 ].join(" ");
 const OFFICIAL_LINKS = Object.freeze({
   website: "https://aethmere.com/",
+  cloud: "https://app.aethmere.com/apply",
   release: "https://github.com/kzkz137806/aethmere/releases",
   downloads: UPDATE_URL,
 });
 const SUPPORT_CLIPBOARD = Object.freeze({
-  "agent-install": "npm install -g https://github.com/kzkz137806/aethmere/releases/download/v0.12.0/aethmere-agent-client-0.12.0.tgz",
+  "agent-install": "npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.16.0.tgz",
   "agent-connect": "aethmere-agent connect --client all",
 });
 
@@ -130,11 +133,11 @@ function bindIpc() {
   });
   ipcMain.handle("account:logout", async () => {
     await capabilityTail;
-    currentProject = "";
     return logoutAccount();
   });
   ipcMain.handle("governance:check", () => checkGovernanceConnection({ clientVersion: packageJson.version }).then((status) => ({
     ok: true,
+    guest: status.guest,
     minimumVersion: status.minimumVersion,
     latestVersion: status.latestVersion,
     updateAvailable: status.updateAvailable,
@@ -206,6 +209,8 @@ function bindIpc() {
         stream: false,
         messages: [
           { role: "system", content: PUBLIC_SYSTEM_MESSAGE },
+          ...(frontendRequest(messages.at(-1).content) ? [{ role: "system", content: FRONTEND_REVIEW }] : []),
+          ...(backendRequest(messages.at(-1).content) ? [{ role: "system", content: BACKEND_REVIEW }] : []),
           ...(contextMessage ? [{ role: "system", content: contextMessage }] : []),
           ...messages,
         ],

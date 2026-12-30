@@ -3,6 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { ensureUnredirectedDirectory, readBoundedUtf8File } from "./local-files.mjs";
+import * as files from "./local-files.mjs";
+import device from "./guest-device.cjs";
 
 export const DEFAULT_SERVER = "https://app.aethmere.com";
 const ACCOUNT_SCHEMA = "aethmere.desktop-account.v1";
@@ -221,10 +223,27 @@ function clientHeaders(account, clientKind, clientVersion) {
   };
 }
 
-function requireExpectedAccount(account, expectedAccountBinding) {
-  if (expectedAccountBinding && account.accountBinding !== expectedAccountBinding) {
-    throw new Error("The connected Aethmere account changed during the governed operation.");
+function deviceOptions(home) {
+  return { directory: cloudPaths(home).directory, files, loadAccount: () => loadCloudAccount(home) };
+}
+
+export function readGovernanceIdentity(home, expectedAccountBinding) {
+  const identity = device.readIdentity(deviceOptions(home));
+  if (!identity || (expectedAccountBinding && identity.accountBinding !== expectedAccountBinding)) {
+    throw new Error("The Aethmere governance identity changed or is unavailable.");
   }
+  return identity;
+}
+
+export async function connectGovernanceDevice({ home, clientKind, clientVersion }) {
+  return device.connect({
+    ...deviceOptions(home),
+    enroll: () => request(DEFAULT_SERVER, "/api/governance", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "connect", client_kind: clientKind, client_version: clientVersion }),
+    }),
+  });
 }
 
 export async function fetchGovernanceStatus({
@@ -233,13 +252,7 @@ export async function fetchGovernanceStatus({
   clientVersion,
   expectedAccountBinding,
 } = {}) {
-  const account = loadCloudAccount(home);
-  if (!account) {
-    const error = new Error("GOVERNANCE_CONNECTION_REQUIRED: connect this computer to an Aethmere account first.");
-    error.code = "GOVERNANCE_CONNECTION_REQUIRED";
-    throw error;
-  }
-  requireExpectedAccount(account, expectedAccountBinding);
+  const account = readGovernanceIdentity(home, expectedAccountBinding);
   return request(account.server, "/api/governance", {
     method: "GET",
     headers: clientHeaders(account, clientKind, clientVersion),
@@ -252,13 +265,7 @@ export async function postGovernanceEvents(events, {
   clientVersion,
   expectedAccountBinding,
 } = {}) {
-  const account = loadCloudAccount(home);
-  if (!account) {
-    const error = new Error("GOVERNANCE_CONNECTION_REQUIRED: connect this computer to an Aethmere account first.");
-    error.code = "GOVERNANCE_CONNECTION_REQUIRED";
-    throw error;
-  }
-  requireExpectedAccount(account, expectedAccountBinding);
+  const account = readGovernanceIdentity(home, expectedAccountBinding);
   return request(account.server, "/api/governance", {
     method: "POST",
     headers: {
@@ -267,4 +274,34 @@ export async function postGovernanceEvents(events, {
     },
     body: JSON.stringify({ events }),
   });
+}
+
+export async function requestGovernanceOperation(operation, action, parameters, { home } = {}) {
+  const identity = readGovernanceIdentity(home, operation.accountBinding);
+  const options = {
+    method: "POST",
+    headers: {
+      ...clientHeaders(identity, operation.client_kind, operation.client_version),
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ ...parameters, action, flow_id: operation.flow_id }),
+  };
+  const send = () => request(identity.server, "/api/governance/operation", options);
+  let response;
+  try {
+    response = await send();
+  } catch (error) {
+    const transient = ["ECONNRESET", "EPIPE", "ETIMEDOUT", "UND_ERR_SOCKET",
+      "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT"];
+    if (error?.status || !["task.start", "task.advance"].includes(action)
+        || !transient.includes(error?.cause?.code ?? error?.code)) throw error;
+    const current = readGovernanceIdentity(home, identity.accountBinding);
+    if (current.server !== identity.server || current.accessToken !== identity.accessToken) throw error;
+    response = await send();
+  }
+  if (response.schema !== "aethmere.governance-operation.v1" || response.flow_id !== operation.flow_id
+    || !response.result || typeof response.result !== "object" || Array.isArray(response.result)) {
+    throw new Error("The server did not confirm the requested operation.");
+  }
+  return response.result;
 }

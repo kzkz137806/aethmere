@@ -877,11 +877,13 @@ test("an oversized chunked response is rejected by bounded stream reading", asyn
   });
 });
 
-test("CLI init without an account cannot create the local store", () => {
+test("CLI init cannot create the local store if the device grant is unavailable", () => {
   const home = temporaryHome();
   const project = fs.mkdtempSync(path.join(os.tmpdir(), "aethmere-agent-project-"));
   const executable = path.resolve("bin", "aethmere-agent.mjs");
-  const result = spawnSync(process.execPath, [executable, "init", "--root", project, "--json"], {
+  const preload = path.join(home, "reject-enrollment.mjs");
+  fs.writeFileSync(preload, 'globalThis.fetch = async () => new Response("{}", { status: 503 });');
+  const result = spawnSync(process.execPath, ["--import", pathToFileURL(preload).href, executable, "init", "--root", project, "--json"], {
     cwd: path.resolve("."),
     env: { ...process.env, AETHMERE_HOME: home },
     encoding: "utf8",

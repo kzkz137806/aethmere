@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { readBoundedText } from "./bounded-response.mjs";
 import { readBoundedUtf8FileRecord } from "./private-files.mjs";
+import * as files from "./private-files.mjs";
+import device from "./guest-device.cjs";
 
 export const ACCOUNT_SCHEMA = "aethmere.desktop-account.v1";
 export const AETHMERE_APP_ORIGIN = "https://app.aethmere.com";
@@ -105,6 +107,7 @@ function readPrivateJson(file, maximumBytes, label) {
 }
 
 function assertSpoolBinding(home, binding) {
+  const guest = device.readDevice(accountPaths(home).directory, files);
   const directory = accountPaths(home).governanceSpool;
   if (!fs.existsSync(directory)) return;
   const stat = fs.lstatSync(directory);
@@ -125,7 +128,8 @@ function assertSpoolBinding(home, binding) {
       !entry || typeof entry !== "object" || Array.isArray(entry) ||
       Object.keys(entry).sort().join(",") !== "account_binding,event,schema,state" ||
       entry.schema !== SPOOL_ENTRY_SCHEMA || entry.state !== "terminal" ||
-      !ACCOUNT_BINDING_RE.test(entry.account_binding || "") || entry.account_binding !== binding
+      !ACCOUNT_BINDING_RE.test(entry.account_binding || "") ||
+      (entry.account_binding !== binding && entry.account_binding !== guest?.accountBinding)
     ) throw accountError("待发治理终态属于另一个账号，拒绝切换账号。", "AUTH_REJECTED");
   }
 }
@@ -174,7 +178,7 @@ export async function appRequest(pathname, options = {}, { home = defaultHome(),
   if (!/^\/api\/[A-Za-z0-9?=&._/-]+$/u.test(pathname)) throw new Error("拒绝无效的 Aethmere 服务路径。");
   const headers = { accept: "application/json", ...(options.headers || {}), origin: AETHMERE_APP_ORIGIN };
   if (authenticated) {
-    const account = loadAccount(home);
+    const account = pathname === "/api/governance" ? device.readIdentity(deviceOptions(home)) : loadAccount(home);
     if (!account) throw accountError("这台电脑尚未连接 Aethmere 账号。", "AUTH_REQUIRED");
     if (expectedAccountBinding && account.accountBinding !== expectedAccountBinding) throw accountError("治理操作期间连接的 Aethmere 账号发生变化。", "AUTH_REJECTED");
     headers.authorization = `Bearer ${account.accessToken}`;
@@ -199,6 +203,25 @@ export async function appRequest(pathname, options = {}, { home = defaultHome(),
   } finally {
     clearTimeout(timer);
   }
+}
+
+function deviceOptions(home) {
+  return { directory: accountPaths(home).directory, files, loadAccount: () => loadAccount(home) };
+}
+
+export function readGovernanceIdentity(home) {
+  return device.readIdentity(deviceOptions(home));
+}
+
+export async function connectGovernanceDevice({ home, fetchImpl, clientVersion }) {
+  return device.connect({
+    ...deviceOptions(home),
+    enroll: () => appRequest("/api/governance", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "connect", client_kind: "studio", client_version: clientVersion }),
+    }, { home, fetchImpl, authenticated: false }),
+  });
 }
 
 export async function loginWithDeviceCode(code, { home = defaultHome(), fetchImpl = fetch } = {}) {

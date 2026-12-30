@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const manifest = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
-if (manifest.version !== "0.12.0") throw new Error(`release version mismatch: ${manifest.version}`);
+if (manifest.version !== "0.13.0") throw new Error(`release version mismatch: ${manifest.version}`);
 const outputDirectory = path.join(root, "dist");
 const filename = `aethmere-vscode-${manifest.version}.vsix`;
 const output = path.join(outputDirectory, filename);

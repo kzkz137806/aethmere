@@ -54,7 +54,8 @@ function normalizeStore(value) {
     seen.add(normalized.id);
     return normalized;
   });
-  return { schema: STORE_SCHEMA, items };
+  if (value.relations !== undefined && !Array.isArray(value.relations)) throw new Error("上下文关系格式无效");
+  return { schema: STORE_SCHEMA, items, ...(value.relations ? { relations: value.relations } : {}) };
 }
 
 export function readStore(root) {
@@ -94,7 +95,8 @@ export function removeItem(root, idValue) {
   const store = readStore(root);
   const next = store.items.filter((item) => item.id !== id);
   if (next.length === store.items.length) throw new Error(`没有找到 ${id}`);
-  writeStore(root, { schema: STORE_SCHEMA, items: next });
+  const relations = store.relations?.filter((edge) => ![edge.from, edge.to, edge.source].some((ref) => ref.id === id));
+  writeStore(root, { ...store, items: next, relations });
   return id;
 }
 

@@ -20,7 +20,7 @@ test("manifest exposes an exhaustive formal/support command boundary without ser
     "aethmere.refresh",
     "aethmere.saveSelection",
   ];
-  assert.equal(manifest.version, "0.12.0");
+  assert.equal(manifest.version, "0.13.0");
   assert.equal(manifest.homepage, "https://aethmere.com/downloads/");
   assert.deepEqual(commands, expected);
   assert.deepEqual(manifest.activationEvents.filter((value) => value.startsWith("onCommand:")).map((value) => value.slice(10)).sort(), expected);
@@ -68,7 +68,7 @@ test("extension never accesses the context file or sends context through argv/sh
 test("extension governance is fixed first-party, manifest-bound, content-free, and independently spooled", () => {
   const source = read("lib/governance-client.js");
   const lock = read("lib/operation-lock.js");
-  assert.match(source, /const EXTENSION_VERSION = "0\.12\.0"/u);
+  assert.match(source, /const EXTENSION_VERSION = "0\.13\.0"/u);
   assert.match(source, /manifest\.version !== EXTENSION_VERSION/u);
   assert.match(source, /const AETHMERE_APP_ORIGIN = "https:\/\/app\.aethmere\.com"/u);
   assert.match(source, /minimumClientVersions/u);
@@ -101,13 +101,13 @@ test("runner accepts only verified npm Agent entries and has no formal-operation
   for (const blocked of ["AETHMERE_ALLOW_LOCAL_SERVER", "AETHMERE_HOME", "NODE_OPTIONS", "NODE_PATH"]) assert.match(source, new RegExp(`"${blocked}"`, "u"));
 });
 
-test("README and packaging scripts pin the 0.12.0 public artifacts and factual data boundary", () => {
+test("README and packaging scripts pin the 0.13.0 public artifacts and factual data boundary", () => {
   const readme = read("README.md");
   const packageScript = read("bin/package-vsix.mjs");
   const verifyScript = read("bin/verify-vsix.mjs");
   const ignore = read(".vscodeignore");
-  assert.match(readme, /aethmere-agent-client-0\.12\.0\.tgz/u);
-  assert.match(readme, /aethmere-vscode-0\.12\.0\.vsix/u);
+  assert.match(readme, /aethmere-agent-client-0\.15\.0\.tgz/u);
+  assert.match(readme, /aethmere-vscode-0\.13\.0\.vsix/u);
   assert.match(readme, /aethmere\.stdin-ready\.v1/u);
   assert.match(readme, /does not read, write, watch, or open/u);
   assert.match(readme, /app\.aethmere\.com/u);
@@ -115,7 +115,7 @@ test("README and packaging scripts pin the 0.12.0 public artifacts and factual d
   assert.match(readme, /governance-spool-vscode/u);
   assert.match(packageScript, /aethmere-vscode-\$\{manifest\.version\}\.vsix/u);
   assert.match(packageScript, /\.sha256\.txt/u);
-  assert.match(verifyScript, /packaged\.version !== "0\.12\.0"/u);
+  assert.match(verifyScript, /packaged\.version !== "0\.13\.0"/u);
   assert.match(verifyScript, /extension\/lib\/agent-runner\.js/u);
   assert.match(verifyScript, /extension\/lib\/governance-client\.js/u);
   assert.match(verifyScript, /extension\/lib\/operation-lock\.js/u);

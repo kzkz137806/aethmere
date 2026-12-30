@@ -18,8 +18,8 @@ function fixture() {
   fs.writeFileSync(path.join(root, "probe.cjs"), 'const fs=require("node:fs");const state=JSON.parse(fs.readFileSync("state.json"));console.error("canary-unexpected-result");process.exit(state.exit);');
   return root;
 }
-function run(root, args, input) {
-  const result = spawnSync(process.execPath, [cli, ...args, "--root", root], {
+function run(root, args, input, preloads = []) {
+  const result = spawnSync(process.execPath, [...preloads, cli, ...args, "--root", root], {
     cwd: root, encoding: "utf8", input, timeout: 15_000,
     env: { ...process.env, AETHMERE_HOME: root },
   });
@@ -131,7 +131,10 @@ test("package closure checks multiline, literal dynamic and external imports aga
 test("failure diagnosis remains available without turning formal capabilities into an offline path", () => {
   const root = fixture();
   try {
-    const formal = run(root, ["init", "--json"]);
+    // A clean home can now enroll online. Exercise the offline path deterministically.
+    const preload = path.join(root, "offline.mjs");
+    fs.writeFileSync(preload, 'globalThis.fetch = async () => { throw new Error("offline fixture"); };');
+    const formal = run(root, ["init", "--json"], undefined, ["--import", preload]);
     assert.equal(formal.status, 1);
     assert.equal(fs.existsSync(path.join(root, ".aethmere", "context.json")), false);
     assert.equal(run(root, ["failure", "resume", "--task", "task-a", "--json"]).status, 0);

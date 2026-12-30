@@ -1,7 +1,7 @@
 {
   "name": "aethmere-agent",
-  "version": "0.14.0",
-  "description": "Aethmere governed MCP bridge for user-owned project context.",
+  "version": "0.16.0",
+  "description": "Aethmere project memory, evidence review and governed tasks for CLI and MCP.",
   "type": "module",
   "bin": {
     "aethmere-agent": "bin/aethmere-agent.mjs"

@@ -10,8 +10,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Aethmere")]
 [assembly: AssemblyProduct("Aethmere Agent Studio")]
 [assembly: AssemblyCopyright("Copyright Aethmere")]
-[assembly: AssemblyVersion("0.12.0.0")]
-[assembly: AssemblyFileVersion("0.12.0.0")]
+[assembly: AssemblyVersion("0.14.0.0")]
+[assembly: AssemblyFileVersion("0.14.0.0")]
 
 namespace Aethmere.AgentStudioLauncher
 {

@@ -62,7 +62,7 @@ export async function runSessionsCommand({ args, asJson, option, flag, governed 
   const json = (value) => console.log(JSON.stringify(value, null, 2));
   if (action === "index") {
     // Reading everything takes minutes. The machine-wide operation lock is only
-    // held while the account and policy are verified, not while files are read.
+    // held while the device and policy are verified, not while files are read.
     await governed("CLIENT_START", () => null);
     if (!asJson) {
       console.error(say("已核对账号和策略", "Account and policy verified"));

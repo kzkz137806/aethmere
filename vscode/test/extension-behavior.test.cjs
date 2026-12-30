@@ -17,7 +17,7 @@ test("every context command stays behind the Agent runner and save reads selecti
   let provider;
 
   class FakeAgentRunner {
-    async version() { return "0.12.0"; }
+    async version() { return "0.15.0"; }
 
     async formal(args, options) {
       formalCalls.push({ args: [...args], options: { ...options } });

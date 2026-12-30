@@ -1,5 +1,18 @@
 # Changelog
 
+## Agent Client 0.16.0 and Agent Studio 0.14.0 — 2026-12-30
+
+- Review database writes and retry behavior on backend tasks. For frontend work, compare the approved design with the rendered page and check keyboard and phone interactions.
+- The Agent Client retries a lost task start or progress response once with the same request. The service returns the last matching receipt without repeating the write.
+- After upgrading `aethmere-agent`, restart Claude Code, Codex, or any MCP host so long-lived stdio server processes pick up the new version.
+
+## Agent Client 0.15.0, Agent Studio 0.13.0 and VS Code 0.13.0 — 2026-12-29
+
+- Connect a new device without signing up. Cloud storage uses a separate account login.
+- Check local records against their current evidence (`aethmere_verify`), inspect record links (`aethmere_graph`), and plan or run approved read-only tasks (`aethmere_task`, `aethmere_skill`).
+- Retrieve public search results (`aethmere_search`) and share a sequence of allowed method steps (`aethmere_hub`) without copying project content.
+- Load frontend review guidance for matching tasks in connected hosts and in Studio.
+
 ## Agent Client 0.14.0 — 2026-12-23
 
 - Added search across past Claude Code and Codex sessions on the same computer. Run `aethmere-agent sessions index` once, then search from the command line or let the agent use the new `aethmere_session_search` and `aethmere_session_read` MCP tools.

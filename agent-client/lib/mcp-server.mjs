@@ -1,11 +1,13 @@
 import { checkEvidence, getItem, listItems, projectRoot, readStore } from "./store.mjs";
-import { runGovernedCapability } from "./governance-client.mjs";
+import { CLIENT_VERSION, runGovernedCapability } from "./governance-client.mjs";
+import { GOVERNED_TOOLS, governedTool } from "./governed-tools.mjs";
+import { versionOf } from "./knowledge.mjs";
 import { readSession, searchSessions } from "./session-index.mjs";
 
 const PROTOCOL = "2024-11-05";
-const CLIENT_VERSION = "0.14.0";
 
 const TOOLS = [
+  ...GOVERNED_TOOLS,
   {
     name: "aethmere_context_list",
     description: "List user-saved context IDs and titles after a live Aethmere governance acknowledgement.",
@@ -97,7 +99,8 @@ async function callTool(root, name, args = {}, home) {
     return result({ schema: "aethmere.context-list.v1", items: listItems(root, args.query, args.limit) });
   }
   if (name === "aethmere_context_get") {
-    return result({ schema: "aethmere.context-item.v1", item: getItem(root, args.id) });
+    const item = getItem(root, args.id);
+    return result({ schema: "aethmere.context-item.v1", item, version: versionOf(item) });
   }
   if (name === "aethmere_evidence_check") {
     return result({ schema: "aethmere.evidence-check.v1", ...checkEvidence(root, args.ids) });
@@ -131,6 +134,10 @@ async function callTool(root, name, args = {}, home) {
 }
 
 export async function callToolGoverned(root, name, args = {}, { home } = {}) {
+  if (GOVERNED_TOOLS.some((tool) => tool.name === name)) {
+    return result(await governedTool(root, name, args, { home }));
+  }
+  if (!Object.hasOwn(GOVERNED_TOOL_STEPS, name)) throw new Error("unknown tool: " + name);
   const stepCode = GOVERNED_TOOL_STEPS[name];
   if (!stepCode) throw new Error("unknown tool: " + name);
   return runGovernedCapability({

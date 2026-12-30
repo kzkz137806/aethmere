@@ -1,7 +1,52 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import crypto from "node:crypto";
+import { frontendHooks } from "./host-hooks.mjs";
+import { ensureUnredirectedDirectory, readBoundedUtf8FileRecord, sameFileIdentity } from "./local-files.mjs";
 import { contextFile, projectRoot } from "./store.mjs";
+
+function planHooks(root, home, bin, client) {
+  const file = client === "codex" ? path.join(home, ".codex", "hooks.json") : path.join(root, ".claude", "settings.json");
+  const dir = path.dirname(file);
+  const present = ensureUnredirectedDirectory(dir) && fs.existsSync(file);
+  const old = present ? readBoundedUtf8FileRecord(file, 1024 * 1024) : null;
+  const settings = old ? JSON.parse(old.text) : {};
+  if (!settings || typeof settings !== "object" || Array.isArray(settings)) throw new Error("Invalid host settings.");
+  settings.hooks ??= {};
+  if (!settings.hooks || typeof settings.hooks !== "object" || Array.isArray(settings.hooks)) {
+    throw new Error("Invalid host hooks.");
+  }
+  let updated = false;
+  for (const [event, group] of Object.entries(frontendHooks(bin, root, client))) {
+    const groups = settings.hooks[event] ??= [];
+    if (!Array.isArray(groups)) throw new Error("Invalid host event hooks.");
+    const command = group.hooks[0].command;
+    if (groups.some((existing) => existing.hooks?.some((hook) => hook.command === command))) continue;
+    groups.push(group);
+    updated = true;
+  }
+  const preview = { client, file, state: !updated ? "already" : present ? "would-update" : "would-create" };
+  return {
+    preview,
+    apply() {
+      if (!updated) return preview;
+      ensureUnredirectedDirectory(dir, { create: true });
+      if (old) {
+        const latest = readBoundedUtf8FileRecord(file, 1024 * 1024);
+        if (!sameFileIdentity(old.identity, latest.identity) || latest.text !== old.text) {
+          throw new Error("Host settings changed during connection. Preview the new configuration first.");
+        }
+      } else if (fs.existsSync(file)) throw new Error("Host settings appeared during connection.");
+      const backup = old ? file + ".bak-aethmere-connect-" + crypto.randomUUID() : null;
+      if (backup) fs.writeFileSync(backup, old.text, { mode: 0o600, flag: "wx" });
+      const temp = file + "." + crypto.randomUUID() + ".tmp";
+      fs.writeFileSync(temp, JSON.stringify(settings, null, 2) + "\n", { mode: 0o600, flag: "wx" });
+      fs.renameSync(temp, file);
+      return { ...preview, state: old ? "updated" : "created", backup };
+    },
+  };
+}
 
 function quoted(value) {
   return JSON.stringify(String(value));
@@ -57,7 +102,17 @@ export function connectClients(options = {}) {
   if (!fs.existsSync(contextFile(root))) throw new Error("run `aethmere-agent init` in this project before connecting a client");
   if (!new Set(["all", "claude", "codex"]).has(client)) throw new Error("--client must be all, claude, or codex");
   const results = [];
-  if (client === "all" || client === "claude") results.push(connectClaude(root, bin, checkOnly));
-  if (client === "all" || client === "codex") results.push(connectCodex(root, bin, checkOnly, home));
+  const clients = client === "all" ? ["claude", "codex"] : [client];
+  const plans = clients.map((kind) => {
+    const connect = kind === "claude" ? (preview) => connectClaude(root, bin, preview)
+      : (preview) => connectCodex(root, bin, preview, home);
+    const preview = connect(true);
+    const hooks = preview.state === "not-installed" ? null : planHooks(root, home, bin, kind);
+    return { preview, connect, hooks };
+  });
+  for (const { preview, connect, hooks } of plans) {
+    const result = checkOnly ? preview : connect(false);
+    results.push({ ...result, ...(hooks ? { frontend: checkOnly ? hooks.preview : hooks.apply() } : {}) });
+  }
   return { schema: "aethmere.local-connect.v1", root, check_only: checkOnly, results };
 }

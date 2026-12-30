@@ -4,7 +4,7 @@ const cp = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const MINIMUM_AGENT_VERSION = "0.12.0";
+const MINIMUM_AGENT_VERSION = "0.15.0";
 const UPDATE_URL = "https://aethmere.com/downloads/";
 const VERSION_LINE = /^Aethmere Agent Client ((0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$/u;
 const READY_LINE = '{"schema":"aethmere.stdin-ready.v1","ready":true}';
