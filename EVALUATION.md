@@ -2,6 +2,42 @@
 
 [V5 全部 4,800 条题目和前置记录](#v5-questions) · [All V5 inputs](#v5-questions) · [Results and hashes](evaluation/governed-qa-v3-v5.json)
 
+## BABILong qa3 with vector and multi-round RAG
+
+We used the official [BABILong qa3 1K release](https://huggingface.co/datasets/RMT-team/babilong-1k-samples/tree/fc4d1a584dfc498c37578753bee4cdd91b987ae2). We matched each question and sequence of events across 32k, 64k and 128k. This left 506 eligible stories after screening against 748 earlier trials. We selected the first 100 in a seeded hash order before checking any answers. The 300 trials cover 100 distinct stories.
+
+### Exact match on paired questions
+
+| Retriever | 32k | 64k | 128k | Combined |
+| --- | ---: | ---: | ---: | ---: |
+| Aethmere | 100/100 | 100/100 | 100/100 | 300/300 |
+| Vector RAG | 1/100 | 0/100 | 0/100 | 1/300 |
+| Multi-round vector RAG | 1/100 | 4/100 | 3/100 | 8/300 |
+| BM25 RAG | 1/100 | 0/100 | 0/100 | 1/300 |
+| Multi-round BM25 RAG | 1/100 | 0/100 | 0/100 | 1/300 |
+
+With the full text, the same reader got all 300 answers right. Follow-up searches corrected seven vector RAG misses and preserved the one correct answer. For BM25, they fixed one miss and lost the one previous success. The reader gave no answer on 299 single-round and 277 multi-round vector trials. This comparison measures how often five passages supported the reader’s answer under this specific follow-up policy.
+
+### Retrieval latency in milliseconds
+
+| Retriever, p50 / p95 | 32k | 64k | 128k |
+| --- | ---: | ---: | ---: |
+| Aethmere | 42.97 / 118.56 | 76.48 / 299.75 | 150.96 / 604.86 |
+| Vector RAG | 2.18 / 9.80 | 2.01 / 5.09 | 2.10 / 24.74 |
+| Multi-round vector RAG | 4.47 / 14.37 | 4.39 / 22.23 | 4.84 / 29.96 |
+| BM25 RAG | 0.18 / 0.35 | 0.36 / 0.74 | 0.72 / 1.79 |
+| Multi-round BM25 RAG | 0.33 / 0.83 | 0.55 / 1.53 | 0.97 / 2.67 |
+
+Median passage encoding and vector index construction took 2.62, 4.93, 10.57 seconds at 32k, 64k and 128k respectively. BM25 index construction took 18.88, 50.61, 125.94 ms for the same lengths. Both rounds reused the same index.
+
+All methods used the same sentence-based passages with an 80-word budget. Each retriever returned five passages in source order to the same rule-based reader. We used normalized exact match and counted empty answers as misses.
+
+Vector RAG used [Xenova/all-MiniLM-L6-v2](https://huggingface.co/Xenova/all-MiniLM-L6-v2/tree/751bff37182d3f1213fa05d7196b954e230abad9) with quantized ONNX weights, a runtime limit of 256 tokens per passage, attention-mask mean pooling, L2 normalization and exhaustive cosine search. BM25 used k1 = 1.5 and b = 0.75.
+
+Both multi-round methods first retrieved five passages, selected up to two names from sentences matching the question and searched for each person's movements. With no matching name, they retried with keywords. They kept the top two initial passages, then took turns adding unique passages from the follow-up and original rankings until they had five.
+
+Retrieval time includes question encoding for vector search and all follow-up work. Each method started with a prepared view or index. We warmed each query once, took the median of three further runs and checked that passage rankings stayed identical. The table shows the median and nearest-rank p95 across questions. Timings exclude ingestion, model loading, index construction, process communication and answer extraction.
+
 ## BABILong qa3 at 256k, 512k and 1M
 
 Aethmere answered 16 of 16 questions correctly at each length, both before and after the update. Turning off either change or both together gave the same five passages in the same order on every trial. This sample showed no accuracy gain from either change.
