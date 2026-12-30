@@ -2,6 +2,38 @@
 
 [V5 全部 4,800 条题目和前置记录](#v5-questions) · [All V5 inputs](#v5-questions) · [Results and hashes](evaluation/governed-qa-v3-v5.json)
 
+## BABILong qa3 retrieval latency and ablations
+
+Aethmere answered all 300 trials correctly before and after the update. The updated version retrieved the same five passages in the same order with identical scores on every question. It was faster on 265 of 300 trials. The median across the 300 query times fell from 51.08 to 38.59 ms (24.4%). The median of the 300 individual percentage reductions was 20.9%.
+
+We excluded previously tested stories by checking question and event sequences against 1,048 earlier qa3 trials, then selected 100 unseen stories in a fixed hash order from 406 eligible stories in the [official qa3 1K release](https://huggingface.co/datasets/RMT-team/babilong-1k-samples/tree/fc4d1a584dfc498c37578753bee4cdd91b987ae2). Each of the 100 distinct questions appears once at each of 32k, 64k and 128k. We fixed the sample before changing the engine.
+
+### Paired retrieval time in milliseconds
+
+| Length | Before correct | After correct | Before p50 | After p50 | p50 reduction | Before p95 | After p95 | Faster trials |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 32k | 100/100 | 100/100 | 25.03 | 20.59 | 17.7% | 46.49 | 39.12 | 86/100 |
+| 64k | 100/100 | 100/100 | 50.82 | 37.77 | 25.7% | 97.56 | 77.59 | 85/100 |
+| 128k | 100/100 | 100/100 | 100.78 | 78.74 | 21.9% | 193.13 | 164.21 | 94/100 |
+
+### Removing one change at a time
+
+Each of the last three rows restores one original operation while keeping the other two changes. Every variant returned the same top five results and answers. Each length column gives median retrieval time in milliseconds.
+
+| Configuration | 32k | 64k | 128k | Combined p50 | Combined p95 | Correct |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous version | 25.03 | 50.82 | 100.78 | 51.08 | 158.68 | 300/300 |
+| Full update | 20.59 | 37.77 | 78.74 | 38.59 | 128.65 | 300/300 |
+| Original vector hashing | 21.56 | 43.60 | 85.61 | 44.11 | 137.66 | 300/300 |
+| Original term handling and ranking calculations | 20.73 | 40.29 | 79.77 | 41.43 | 126.14 | 300/300 |
+| Original event scan | 21.76 | 43.01 | 88.20 | 43.17 | 134.45 | 300/300 |
+
+Restoring the original vector hashing raised the combined median by 5.51 ms. The full update had the lowest median at all three lengths. Restoring the ranking calculations gave a slightly lower combined p95, 126.14 ms versus 128.65 ms. These differences depend on the other changes and the machine load.
+
+Each trial used the same authorized view, sentence-based chunks with an 80-word budget and a five-passage limit. We returned the passages to source order and used the same rule-based reader with normalized exact match. We timed retrieval and ranking on a prepared view, excluding storage, view preparation and reading the answer. Each call computed new results.
+
+We rotated the order of the five configurations, reversed direction every five trials and used the median of three timed searches after one warm-up per configuration. We compared all saved passage IDs, scores, answers and full-row hashes after all five configurations finished. An early comparison flag depended on run order. We discarded that flag and verified all 1,500 sets of results against the original responses. For the combined p50 we averaged the two middle values. For p95 we used the nearest rank. The first search on each prepared view had a median of 52.71 ms before and 44.67 ms after the update.
+
 ## BABILong qa3 with vector and multi-round RAG
 
 We used the official [BABILong qa3 1K release](https://huggingface.co/datasets/RMT-team/babilong-1k-samples/tree/fc4d1a584dfc498c37578753bee4cdd91b987ae2). We matched each question and sequence of events across 32k, 64k and 128k. This left 506 eligible stories after screening against 748 earlier trials. We selected the first 100 in a seeded hash order before checking any answers. The 300 trials cover 100 distinct stories.
