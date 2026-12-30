@@ -2,17 +2,19 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-**Aethmere-OS has processed 188.45 billion tokens to date, with unlimited context in theory. Keep withdrawn memories out of AI answers.**
+**Aethmere-OS has processed over 400 billion tokens and supports unlimited context in theory. Keep withdrawn memories out of AI answers.**
 
 [![A source revokes fact A. A new session asks for it and the release is denied, while valid fact B still goes through.](https://aethmere.com/og-governance.png)](https://aethmere.com/en/research/revoked-state.html)
 
 [Website](https://aethmere.com/en/) · [Watch the demo](https://aethmere.com/en/research/revoked-state.html) · [Read the paper](https://arxiv.org/abs/2608.12476) · [GPM on GitHub](https://github.com/kzkz137806/GPM) · [Install](#install-the-agent-client) · [Releases](https://github.com/kzkz137806/aethmere/releases)
 
-## 188.45 billion tokens processed to date
+## Over 400 billion tokens processed
 
-Aethmere-OS has processed 188.45 billion tokens to date and supports unlimited context in theory. Start a new chat and find the cover you approved six months ago, along with the notes you left on it.
+Start a new chat and find the cover you approved six months ago, along with the notes you left on it.
 
-The figure is the total token usage recorded in 4,205 Claude Code and Codex session files on December 23, 2026. Each request is counted once, and context sent again with later requests is included. The search code sets no limit on the total, so you can keep as much as your disk holds. When you ask a question, Aethmere finds the parts you need and puts them in your model's context window.
+As of December 30, 2026, usage reported for two Codex accounts plus usage recorded in Claude Code sessions exceeded 400 billion tokens. When a request includes context from an earlier request, those tokens count again.
+
+The search code sets no limit on the total, so you can keep as much as your disk holds. When you ask a question, Aethmere finds the parts you need and puts them in your model's context window.
 
 From version 0.14.0, the [Agent Client](#install-the-agent-client) in this repository searches past sessions too. It indexes the Claude Code and Codex conversations already on your computer, and you can search them from the command line or through MCP. Once the index is built, run `aethmere-agent sessions status` to see the figure for your own computer.
 
@@ -68,7 +70,7 @@ Memory is one of eight parts in Aethmere-OS. Each part governs a different way a
 | Local project context for Codex and Claude Code over MCP | [Agent Client 0.14.0](#install-the-agent-client), in this repository |
 | Account and policy check before each formal client action | Built into Agent Client, Studio and the VS Code extension |
 | GPM release control | [Paper](https://arxiv.org/abs/2608.12476) and [recorded run](https://aethmere.com/en/research/revoked-state.html) |
-| 188.45 billion tokens processed to date | Token usage recorded in 4,205 session files. [How it adds up](#18845-billion-tokens-processed-to-date) |
+| Over 400 billion tokens processed | [How we counted Codex and Claude Code usage](#over-400-billion-tokens-processed) |
 
 ## Install the Agent Client
 

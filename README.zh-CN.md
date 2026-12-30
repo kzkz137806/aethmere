@@ -2,17 +2,19 @@
 
 [English](README.md) | **简体中文**
 
-**已累计处理 1884.5 亿 Token，理论支持无限上下文。记忆一旦撤销，AI 的回答里就不该再出现它。**
+**累计处理超过 4000 亿 Token，理论支持无限上下文。记忆一旦撤销，AI 的回答里就不该再出现它。**
 
 [![来源撤销了事实 A，新会话再查 A 时被拒绝，仍然有效的事实 B 照常返回](https://aethmere.com/og-governance.png)](https://aethmere.com/research/revoked-state.html)
 
 [官网](https://aethmere.com/) · [看演示](https://aethmere.com/research/revoked-state.html) · [读论文](https://arxiv.org/abs/2608.12476) · [GPM 复现代码](https://github.com/kzkz137806/GPM) · [安装](#安装-agent-client) · [下载](https://github.com/kzkz137806/aethmere/releases)
 
-## 已累计处理 1884.5 亿 Token
+## 累计处理超过 4000 亿 Token
 
-识宙已累计处理 1884.5 亿 Token，理论支持无限上下文。换个新对话，也能找回半年前定稿的封面和你当时写的批注。
+换个新对话，也能找回半年前定稿的封面和你当时写的批注。
 
-这个数取自 2026 年 12 月 23 日的 4205 个 Claude Code 和 Codex 会话文件，是它们记下的 Token 用量之和。同一次请求只算一遍，后续请求重复带上的上下文也算在内。检索代码不设总量上限，硬盘有多大就能存多少。提问时，识宙先找出用得上的内容，再放进你所用模型的上下文窗口。
+截至 2026 年 12 月 30 日，两个 Codex 账号的累计用量加上 Claude Code 会话记录中的用量，合计已超过 4000 亿 Token。同一段上下文随多次请求发送时，每次都会计入用量。
+
+检索代码不设总量上限，硬盘有多大就能存多少。提问时，识宙先找出用得上的内容，再放进你所用模型的上下文窗口。
 
 从 0.14.0 起，本仓库的 [Agent Client](#安装-agent-client) 也能搜历史会话。它给你电脑上已有的 Claude Code 和 Codex 对话建索引，命令行和 MCP 都能搜。建好索引后运行 `aethmere-agent sessions status`，就能看到你自己电脑上的数。
 
@@ -68,7 +70,7 @@ GPM（Governed Persistent Memory，受治理的持久记忆）在放行一条事
 | 通过 MCP 给 Codex 和 Claude Code 提供本地项目上下文 | [Agent Client 0.14.0](#安装-agent-client)，就在本仓库 |
 | 客户端每次正式操作前核对账号和策略 | Agent Client、Studio 和 VS Code 插件都已内置 |
 | GPM 放行控制 | 可看[论文](https://arxiv.org/abs/2608.12476)和[实录](https://aethmere.com/research/revoked-state.html) |
-| 已累计处理 1884.5 亿 Token | 4205 个会话文件记下的 Token 用量之和，[算法](#已累计处理-18845-亿-token) |
+| 累计处理超过 4000 亿 Token | [查看 Codex 和 Claude Code 的用量统计方法](#累计处理超过-4000-亿-token) |
 
 ## 安装 Agent Client
 
