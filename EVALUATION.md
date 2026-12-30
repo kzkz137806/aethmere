@@ -2,6 +2,29 @@
 
 [V5 全部 4,800 条题目和前置记录](#v5-questions) · [All V5 inputs](#v5-questions) · [Results and hashes](evaluation/governed-qa-v3-v5.json)
 
+## BABILong qa3 at 256k, 512k and 1M
+
+Aethmere answered 16 of 16 questions correctly at each length, both before and after the update. Turning off either change or both together gave the same five passages in the same order on every trial. This sample showed no accuracy gain from either change.
+
+We screened 100 records per length in the [official qa3 splits](https://huggingface.co/datasets/RMT-team/babilong/tree/ee0d588794c7ac098062ee0d247c733d62e94fe2/data/qa3). After excluding previously tested stories by question and ordered events, 16 stories matched across all three lengths. We tested all 16 at each length. These 48 trials share 16 stories. One miss changes a length’s score by 6.25 percentage points.
+
+Each timing cell gives retrieval **p50 / p95 in milliseconds**. The score applies separately to each length. The nearest-rank p95 is the slowest of 16 measurements.
+
+| Retrieval method | Correct per length | 256k | 512k | 1M |
+| --- | ---: | ---: | ---: | ---: |
+| Aethmere before | 16/16 | 190.53 / 335.15 | 461.05 / 627.76 | 871.74 / 1370.53 |
+| Aethmere after | 16/16 | 198.48 / 299.89 | 393.80 / 652.27 | 854.18 / 1038.26 |
+| Cross-passage completion only | 16/16 | 209.97 / 311.54 | 442.75 / 918.12 | 852.08 / 1207.00 |
+| Repeat-visit timing only | 16/16 | 194.07 / 392.71 | 429.36 / 627.17 | 881.77 / 1247.33 |
+| Both changes off | 16/16 | 205.54 / 338.89 | 450.73 / 719.05 | 852.56 / 1219.57 |
+| BM25 scan | 0/16 | 21.80 / 48.66 | 46.41 / 59.31 | 87.31 / 126.16 |
+| Indexed BM25 | 0/16 | 0.77 / 3.30 | 1.71 / 3.02 | 3.73 / 6.72 |
+| Indexed TF-IDF | 0/16 | 0.76 / 1.37 | 1.47 / 2.30 | 3.38 / 5.07 |
+
+Every method used the same passages of up to 80 words. A rule-based reader replayed the five retrieved passages in story order. We compared normalized answers by exact match and counted empty answers as misses. The reader answered all 48 correctly with the full text. With either lexical RAG method it returned an empty answer every time. BM25 scan and indexed BM25 agreed on all five passages in order. These results cover single-query sparse retrieval with this reader. Dense, iterative and LLM-based RAG were outside the test.
+
+We timed retrieval on one local machine, excluding ingestion, view or index construction and answer extraction. Aethmere searched a prepared view. Its variants and the BM25 scan ran once per trial in rotating order. Indexed queries used the median of three runs after one warm-up. Building the shared sparse index took 69.76 / 129.03 / 279.69 ms at the median for 256k / 512k / 1M. The timing protocols differ, and small differences between runs may reflect machine load.
+
 ## V5 governed memory decisions and direct answers
 
 Each run used the same 4,800 synthetic case inputs. The V5 test checked the memory service’s decision on each case. The baseline sent the conversation directly to Qwen2.5 7B. The columns use different checks, described below.
