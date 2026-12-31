@@ -93,6 +93,38 @@ Every method used the same passages of up to 80 words. A rule-based reader repla
 
 We timed retrieval on one local machine, excluding ingestion, view or index construction and answer extraction. Aethmere searched a prepared view. Its variants and the BM25 scan ran once per trial in rotating order. Indexed queries used the median of three runs after one warm-up. Building the shared sparse index took 69.76 / 129.03 / 279.69 ms at the median for 256k / 512k / 1M. The timing protocols differ, and small differences between runs may reflect machine load.
 
+## LongMemEval-S retrieval
+
+We ran Aethmere's incremental memory index on the full cleaned [LongMemEval-S release](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned/tree/98d7416c24c778c2fee6e6f3006e7a073259d48f) (`longmemeval_s_cleaned.json`, 500 questions, 23,867 sessions, 246,750 messages; 12 empty messages were skipped, leaving 246,738 indexed messages). Each question was indexed in its own isolated ledger including both user and assistant turns, queried once with the raw question text, and truncated to the top 20 messages.
+
+Following the dataset's retrieval convention, the 30 abstention questions were excluded from positive recall denominators. Across the 470 answerable questions, top-20 retrieval hit at least one annotated session (`answer_session_ids`) on 446/470 questions (94.9%) and covered all annotated sessions on 384/470 questions (81.7%). Median search latency across all 500 queries was 307 ms, with p95 at 1.67 s.
+
+| Question category | Questions | Top-20 any annotated session | Top-5 all sessions | Top-10 all sessions | Top-20 all sessions | Top-20 full coverage |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Single-session user | 64 | 62 | 57 | 60 | 62 | 96.9% |
+| Single-session assistant | 56 | 55 | 50 | 54 | 55 | 98.2% |
+| Single-session preference | 30 | 17 | 12 | 16 | 17 | 56.7% |
+| Knowledge update | 72 | 72 | 52 | 65 | 69 | 95.8% |
+| Temporal reasoning | 127 | 122 | 69 | 90 | 101 | 79.5% |
+| Multi-session | 121 | 118 | 38 | 61 | 80 | 66.1% |
+| Combined | 470 | 446 | 278 | 346 | 384 | 81.7% |
+
+Two gaps remain visible in this table: implicit personal preferences (56.7% full coverage at top 20, with 13 questions missing every annotated session) and cross-session synthesis (66.1% full coverage at top 20). This evaluation indexes both user and assistant turns and evaluates message-level top-20 retrieval, so it is not directly comparable to scripts that index only user turns.
+
+## MemoryAgentBench conflict resolution (FactConsolidation-SH)
+
+We evaluated the 400 single-hop conflict-resolution questions across the four FactConsolidation-SH histories (6k, 32k, 64k, and 262k; 25,677 numbered facts consolidated into 15,751 active claims) from [MemoryAgentBench](https://huggingface.co/datasets/ai-hyz/MemoryAgentBench) (revision `7ea066982b140a19337e17e60d45d4076e042faf`). Each method returned one top evidence record per question, checked for whether its value matched an acceptable ground-truth answer.
+
+| History length | Numbered facts | BM25 | Lexical tie-break (earliest) | Lexical tie-break (latest) | Aethmere latest-state |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 6k | 455 | 46/100 | 25/100 | 96/100 | 96/100 |
+| 32k | 2,310 | 51/100 | 37/100 | 93/100 | 93/100 |
+| 64k | 4,580 | 47/100 | 35/100 | 93/100 | 93/100 |
+| 262k | 18,332 | 37/100 | 22/100 | 86/100 | 87/100 |
+| Combined (raw) | 25,677 | 181/400 (45.25%) | 119/400 (29.75%) | 368/400 (92.00%) | 369/400 (92.25%) |
+
+Manual item-by-item inspection of subject, relation, and value found one coincidental value match on question 26 of the 262k history (matching an unrelated title sharing the same country string). Removing that coincidental match gives 368/400 (92.0%) supported hits for Aethmere and 367/400 for the latest-first lexical tie-break baseline. This benchmark tests single-hop fact consolidation and does not by itself establish a general retrieval advantage.
+
 ## V5 governed memory decisions and direct answers
 
 Each run used the same 4,800 synthetic case inputs. The V5 test checked the memory service’s decision on each case. The baseline sent the conversation directly to Qwen2.5 7B. The columns use different checks, described below.
