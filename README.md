@@ -6,7 +6,34 @@
 
 [![A source revokes fact A. A new session asks for it and the release is denied, while valid fact B still goes through.](https://aethmere.com/og-governance.png)](https://aethmere.com/en/research/revoked-state.html)
 
-[Website](https://aethmere.com/en/) · [Watch the demo](https://aethmere.com/en/research/revoked-state.html) · [Read the paper](https://arxiv.org/abs/2608.12476) · [GPM on GitHub](https://github.com/kzkz137806/GPM) · [Install](#install-the-agent-client) · [Releases](https://github.com/kzkz137806/aethmere/releases)
+[Website](https://aethmere.com/en/) · [Watch the demo](https://aethmere.com/en/research/revoked-state.html) · [Read the paper](https://arxiv.org/abs/2608.12476) · [Benchmarks](EVALUATION.md) · [Install](#install-the-agent-client) · [Releases](https://github.com/kzkz137806/aethmere/releases)
+
+## Try local session search in 60 seconds
+
+Index the Claude Code and Codex conversations already on your computer, check your local token total, and connect MCP without creating an account (Node.js 22.13+ for session search, Node.js 20+ for local context and MCP):
+
+```bash
+npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.16.0.tgz
+aethmere-agent sessions index
+aethmere-agent sessions status
+aethmere-agent sessions search --query "deployment target"
+aethmere-agent connect --client all
+```
+
+Restart Claude Code or Codex after `connect` so the MCP process loads the tools. The index stays in `~/.aethmere/session-index/` with credentials removed, and project context stays in `.aethmere/context.json` without uploading project files.
+
+## Published benchmark summary
+
+Full setups, readers, latencies, and open gaps are documented in [EVALUATION.md](EVALUATION.md) and the [GPM paper](https://arxiv.org/abs/2608.12476).
+
+| Suite | Scope | Aethmere | Reference baseline |
+|---|---|---:|---:|
+| **GPM frozen rule suite** | 3,600 state-governance cases | 3,600/3,600 (100.0%) | 1,800/3,600 (strongest simple policy) |
+| **BABILong qa3 (32k–128k)** | 300 3-hop stories, 5-chunk budget, rule reader | 300/300 (100.0%) | 8/300 multi-round vector RAG, 1/300 BM25 |
+| **BABILong qa3 (256k–1M)** | 48 paired 3-hop stories, 5-chunk budget, rule reader | 48/48 (100.0%) | 0/48 BM25 and TF-IDF |
+| **LongMemEval-S retrieval** | 470 answerable questions across 246,750 messages | 94.9% top-20 hit, 81.7% full-session cover | 307 ms median search latency |
+| **MemoryAgentBench (FactConsolidation-SH)** | 400 conflict-resolution questions, 25,677 facts | 368/400 (92.0%) | 181/400 (45.25%) BM25 |
+| **V5 sealed same-question set** | 4,800 bilingual cases | 4,800/4,800 (100.0%) | 1,982/4,800 (41.3%) Qwen2.5 7B direct |
 
 ## Over 400 billion tokens processed
 
@@ -44,7 +71,7 @@ The [GPM paper](https://arxiv.org/abs/2608.12476) defines five rules for an agen
 
 On a frozen set of 3,600 test cases, GPM matched every expected outcome. The strongest of three deliberately simple policies matched 1,800. The [paper](https://arxiv.org/abs/2608.12476) has the test design and full results.
 
-[Run GPM-ReleaseBench](https://github.com/kzkz137806/GPM). The public development set contains 360 synthetic cases. The 3,600 hidden cases above remain private. With Node.js 22 or later, run `node evaluate.mjs` from the GPM repository root to compare all four policies.
+Inspect the five recorded Claude Code and Codex requests, policy rules, and downloadable SHA-256 receipts on the [revoked-fact demo page](https://aethmere.com/en/research/revoked-state.html#evidence), or read the full formal specification in the [GPM paper](https://arxiv.org/abs/2608.12476).
 
 ## Eight parts, one governance system
 

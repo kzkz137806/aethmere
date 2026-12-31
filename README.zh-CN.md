@@ -6,7 +6,34 @@
 
 [![来源撤销了事实 A，新会话再查 A 时被拒绝，仍然有效的事实 B 照常返回](https://aethmere.com/og-governance.png)](https://aethmere.com/research/revoked-state.html)
 
-[官网](https://aethmere.com/) · [看演示](https://aethmere.com/research/revoked-state.html) · [读论文](https://arxiv.org/abs/2608.12476) · [GPM 复现代码](https://github.com/kzkz137806/GPM) · [安装](#安装-agent-client) · [下载](https://github.com/kzkz137806/aethmere/releases)
+[官网](https://aethmere.com/) · [看演示](https://aethmere.com/research/revoked-state.html) · [读论文](https://arxiv.org/abs/2608.12476) · [评测数据](EVALUATION.md) · [安装](#安装-agent-client) · [下载](https://github.com/kzkz137806/aethmere/releases)
+
+## 1 分钟试跑本机历史会话搜索
+
+免注册，直接为你电脑上已有的 Claude Code 和 Codex 历史对话建本地索引、查看本机累计 Token 并接入 MCP（历史会话搜索需 Node.js 22.13 以上，本地上下文与 MCP 需 Node.js 20 以上）：
+
+```bash
+npm install --global https://aethmere.com/downloads/aethmere-agent-client-0.16.0.tgz
+aethmere-agent sessions index
+aethmere-agent sessions status
+aethmere-agent sessions search --query "首页封面 定稿"
+aethmere-agent connect --client all
+```
+
+执行 `connect` 后重启 Claude Code 或 Codex 让 MCP 进程生效。索引保存在 `~/.aethmere/session-index/` 且自动去除密钥，项目上下文保存在 `.aethmere/context.json`，项目源码不上传。
+
+## 公开基准实测一览
+
+完整测试设置、读题器、耗时与当前短板见 [EVALUATION.md](EVALUATION.md) 和 [GPM 论文](https://arxiv.org/abs/2608.12476)。
+
+| 评测集 | 范围与条件 | Aethmere | 基线对照 |
+|---|---|---:|---:|
+| **GPM 冻结规则集** | 3,600 条状态治理用例 | 3,600/3,600（100.0%） | 1,800/3,600（最强简单策略） |
+| **BABILong qa3（32k–128k）** | 300 道三步题，五段预算，规则读题器 | 300/300（100.0%） | 多轮向量 RAG 8/300，BM25 1/300 |
+| **BABILong qa3（256k–1M）** | 48 道配对三步题，五段预算，规则读题器 | 48/48（100.0%） | BM25 与 TF-IDF 均为 0/48 |
+| **LongMemEval-S 检索** | 470 道可答题，246,750 条消息 | 前 20 条命中 94.9%，找齐 81.7% | 检索中位数耗时 307 ms |
+| **MemoryAgentBench 冲突更新** | 400 道单跳更新题，25,677 条事实 | 368/400（92.0%） | BM25 181/400（45.25%） |
+| **V5 同题封存评测** | 4,800 道双语用例 | 4,800/4,800（100.0%） | Qwen2.5 7B 直答 1,982/4,800（41.3%） |
 
 ## 累计处理超过 4000 亿 Token
 
@@ -44,7 +71,7 @@ GPM（Governed Persistent Memory，受治理的持久记忆）在放行一条事
 
 在预先冻结的 3,600 个测试用例上，GPM 的结果全部符合预期。用来对照的三种简单策略里，最好的一种符合 1,800 个。测试设计和完整结果见[论文](https://arxiv.org/abs/2608.12476)。
 
-[在本地跑 GPM-ReleaseBench](https://github.com/kzkz137806/GPM)。公开开发集有 360 个合成用例，上述 3,600 个隐藏用例未公开。使用 Node.js 22 或更新版本，在 GPM 仓库根目录运行 `node evaluate.mjs`，即可对比四种策略。
+五次 Claude Code 与 Codex 请求实录、规则说明和带 SHA-256 摘要的可下载回执见[撤销事实演示页](https://aethmere.com/research/revoked-state.html#evidence)，完整形式化定义见 [GPM 论文](https://arxiv.org/abs/2608.12476)。
 
 ## 八个部分，一套治理系统
 
